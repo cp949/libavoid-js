@@ -1,6 +1,6 @@
 # 배포
 
-`@cp949/libavoid-js`는 npm 공개 레지스트리(`https://registry.npmjs.org/`)에 수동으로 배포한다. CI는 배포하지 않는다. 배포 branch는 `master`다. 명령은 저장소 루트에서 실행한다.
+`@cp949/libavoid-js`는 npm 공개 레지스트리(`https://registry.npmjs.org/`)에 수동으로 배포한다. CI는 배포하지 않는다. 통합 branch는 `dev`, 배포 branch는 `master`다. 명령은 저장소 루트에서 실행한다.
 
 ## 인증
 
@@ -38,7 +38,12 @@ pnpm changeset
 
 ## 절차
 
-각 단계가 성공한 뒤에만 다음으로 간다.
+각 단계가 성공한 뒤에만 다음으로 간다. 시작 전에 `dev`를 `master`에 합치고 `master`에서 진행한다. 병합이 fast-forward가 아니면 멈추고 원인을 확인한다.
+
+```sh
+git switch master
+git merge --ff-only dev
+```
 
 1. 버전과 변경 로그를 만든다. 첫 배포는 위의 "첫 배포"를 따른다.
    ```sh
@@ -73,7 +78,7 @@ pnpm changeset
    ```sh
    git push origin master --follow-tags
    ```
-   - **배포보다 먼저 올린다.** 배포한 package의 source를 받을 수 있는 상태가 먼저 되어야 한다("source 제공" 참고).
+   - 배포보다 먼저 올린다. 배포한 package의 source를 받을 수 있는 상태가 먼저 되어야 한다("source 제공" 참고).
 7. 배포한다. 스크립트가 먼저 두 가지를 확인하고, 하나라도 아니면 멈춘다.
    - `v<버전>` 태그가 HEAD를 가리킨다.
    - `git status`에 커밋하지 않은 변경이 없다. 추적하지 않는 파일도 포함하며, `.gitignore`에 있는 파일은 제외한다.
@@ -85,9 +90,15 @@ pnpm changeset
    pnpm --filter @cp949/libavoid-js run publish:npm --otp <코드>
    ```
    - `npm publish`는 `prepublishOnly`로 `build`를 먼저 실행한다.
+8. `master`에서 만든 커밋을 `dev`에 반영한다. 원격 `dev`도 올리려면 `git push origin dev`를 실행한다.
+   ```sh
+   git switch dev
+   git merge --ff-only master
+   ```
 
 ## 실패 처리
 
+- 코드를 고쳐야 하면 먼저 8단계로 `dev`를 맞춘다. `dev`에서 고친 뒤 다시 `master`에 합친다. `master`에서 직접 고치지 않는다.
 - 인증, OTP, 네트워크 오류: 코드를 바꾸지 않고 7단계를 다시 실행한다.
 - 코드를 고쳐야 하고 그 버전이 레지스트리에 올라가지 않았다: `npm view @cp949/libavoid-js@<버전>`으로 없는 것을 확인한 뒤, 원격과 로컬 태그를 지우고 고친 커밋에서 3단계부터 다시 한다.
   ```sh

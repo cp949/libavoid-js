@@ -84,4 +84,4 @@ The `@throws` sections of the API reference list the errors of each method.
 
 ## Still stuck?
 
-Ask in [GitHub Issues](https://github.com/Aksem/libavoid-js/issues).
+Ask in [GitHub Issues](https://github.com/cp949/libavoid-js/issues).

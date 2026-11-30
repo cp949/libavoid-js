@@ -1,7 +1,11 @@
 # Contributing to libavoid-js
 
 Contributions are very welcome! Feel free to open a pull request, report a bug,
-suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/libavoid-js/issues).
+suggest a feature or ask a question in [GitHub Issues](https://github.com/cp949/libavoid-js/issues).
+
+Open pull requests against the `dev` branch; releases are made from `master`.
+Working rules for coding agents are in [AGENTS.md](AGENTS.md) and
+`docs/agents/` (in Korean).
 
 ## Repository layout
 

@@ -52,7 +52,7 @@
   ],
   "license": "LGPL-2.1-or-later",
   "bugs": {
-    "url": "https://github.com/Aksem/libavoid-js/issues"
+    "url": "https://github.com/cp949/libavoid-js/issues"
   },
   "homepage": "https://github.com/cp949/libavoid-js",
   "devDependencies": {

@@ -93,7 +93,7 @@ WebAssembly asset setup.
 
 ## Contributing and support
 
-Contributions are very welcome! Feel free to open a pull request, report a bug, suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/libavoid-js/issues). See [CONTRIBUTING.md](https://github.com/cp949/libavoid-js/blob/master/CONTRIBUTING.md) for how to build, test and document the library.
+Contributions are very welcome! Feel free to open a pull request, report a bug, suggest a feature or ask a question in [GitHub Issues](https://github.com/cp949/libavoid-js/issues). See [CONTRIBUTING.md](https://github.com/cp949/libavoid-js/blob/master/CONTRIBUTING.md) for how to build, test and document the library.
 
 Please keep in mind that libavoid-js is an open-source initiative that we work on in our free time. We read every issue and do our best to help, but we can't promise response times or deadlines for fixes and new features.
 

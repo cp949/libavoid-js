@@ -8,3 +8,6 @@ api_docs_build
 *.tsbuildinfo
 packages/libavoid-js/adaptagrams
 packages/libavoid-js/libavoid.wasm.map
+# 작업 계획과 임시 파일
+_works/
+_tmp/
