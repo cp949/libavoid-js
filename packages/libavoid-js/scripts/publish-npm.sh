@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# npm 공개 레지스트리에 수동으로 배포한다.
-# - 인증은 `npm login`으로 저장한 로그인 상태를 쓴다. 이 스크립트는 인증 정보를 다루지 않는다.
+# npm 공개 레지스트리에 배포한다. .github/workflows/release.yml이 실행하고, workflow를 쓸 수 없을 때는 직접 실행한다.
+# - 인증은 workflow에서는 trusted publishing, 직접 실행할 때는 `npm login`으로 저장한 로그인 상태를 쓴다. 이 스크립트는 인증 정보를 다루지 않는다.
 # - 배포 전에 HEAD를 가리키는 v<버전> 태그가 있고 작업 트리에 커밋하지 않은 변경이 없는지 확인한다.
 # - 나머지 인자는 `npm publish`에 넘긴다. 2FA 계정은 `--otp <코드>`를 붙인다.
 # - 인자로 whoami를 주면 배포 없이 로그인 상태만 확인한다.
