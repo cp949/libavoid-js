@@ -1,8 +1,3 @@
----
-title: Migrating to 0.5
-group: Releases
----
-
 # Migrating to libavoid-js 0.5
 
 0.5 replaces the WebIDL bindings of 0.4.x with embind and a JS-native API. You

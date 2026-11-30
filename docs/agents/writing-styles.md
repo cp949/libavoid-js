@@ -28,7 +28,7 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 | 새 소스 주석, 새 테스트 제목 | 한국어 |
 | 새 내부 문서(`docs/agents/`, `docs/design/`, `docs/adr/`) | 한국어 |
 | 사용자 문서: 패키지 `README.md`, `docs/connectors.md`, `docs/troubleshooting.md`, `docs/migration-*.md` | 영어 |
-| `typings/libavoid.d.ts`의 주석(API 문서로 게시) | 영어 |
+| `typings/libavoid.d.ts`의 주석(배포하는 타입 선언에 포함) | 영어 |
 | `CHANGELOG.md`, `.changeset/*.md` | 영어 |
 | 이미 있는 문서에 절이나 문장 추가 | 그 문서의 언어 |
 
@@ -68,8 +68,6 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 - 패키지 `README.md`
 - `docs/connectors.md`, `docs/troubleshooting.md` 중 해당하는 문서
 - changeset (`packages/libavoid-js/docs/release.md`의 "changeset")
-
-`pnpm api-docs`는 경고를 오류로 처리한다. 위 파일이나 `CHANGELOG.md`를 고치면 실행한다.
 
 ## 공통 문장 규칙
 
@@ -155,16 +153,14 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 | 위치 | 담는 것 |
 | ---- | ------- |
 | `README.md` | 저장소 구성, 요구 사항, 주요 명령 |
-| `CONTRIBUTING.md` | build, 검사, 예제, 디버깅, 문서 생성, libavoid patch, 기여 절차 |
+| `CONTRIBUTING.md` | build, 검사, 예제, 디버깅, libavoid patch, 기여 절차 |
 | `docs/agents/` | 에이전트 작업 규칙 |
 | `docs/design/`, `DESIGN.md` | 구조적 설계 결정과 그 색인 |
 | `docs/adr/` | 방향 결정과 대안 |
 | `packages/libavoid-js/README.md` | 설치, 사용, 통합, source와 라이선스 |
-| `packages/libavoid-js/docs/connectors.md`, `troubleshooting.md`, `migration-*.md` | 사용자 안내. API 문서 사이트에 게시한다 |
-| `packages/libavoid-js/docs/release.md` | 인증, changeset, 배포 절차. 게시하지 않는다 |
-| `packages/libavoid-js/docs/dev/` | 게시하지 않는 maintainer 기록 |
+| `packages/libavoid-js/docs/connectors.md`, `troubleshooting.md`, `migration-*.md` | 사용자 안내 |
+| `packages/libavoid-js/docs/release.md` | 인증, changeset, 배포 절차 |
 
-- API 문서 사이트에 페이지를 더하는 방법은 `CONTRIBUTING.md`의 "Documentation"을 따른다.
 - `docs/`와 README는 현재 시점의 규칙·계약·근거만 담는다. 작업 이력·측정 로그·이전 구현의 기록이 아니다.
 
 ### 쓰는 것

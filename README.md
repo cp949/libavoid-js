@@ -25,7 +25,7 @@ pnpm --filter example-browser dev
 pnpm --filter example-node start
 ```
 
-build, 디버깅, 문서 생성 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 배포 절차는 [packages/libavoid-js/docs/release.md](packages/libavoid-js/docs/release.md)를 본다.
+build, 디버깅 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 배포 절차는 [packages/libavoid-js/docs/release.md](packages/libavoid-js/docs/release.md)를 본다.
 
 ## 라이선스
 

@@ -1,11 +1,5 @@
 /**
  * libavoid-js: object-avoiding connector routing for diagrams.
- *
- * @packageDocumentation
- * @document ../docs/connectors.md
- * @document ../docs/troubleshooting.md
- * @document ../docs/migration-0.5.md
- * @document ../CHANGELOG.md
  */
 // Public API of libavoid-js. Keep in sync with src/api.js;
 // test/types.test-d.ts type-checks typical usage and test/surface.test.mjs

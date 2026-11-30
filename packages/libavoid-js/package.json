@@ -24,7 +24,6 @@
   "scripts": {
     "build": "node build.cjs",
     "full-rebuild": "python tools/generate.py && pnpm build",
-    "api-docs": "typedoc",
     "test": "vitest run",
     "test:node": "vitest run --project node",
     "test:browser": "vitest run --project browser",
@@ -34,7 +33,7 @@
     "build:sanitizer": "python tools/generate.py --sanitizer",
     "leakcheck": "pnpm build:sanitizer && node tools/leakcheck/run.mjs",
     "check-types": "tsc --noEmit",
-    "clean": "rm -rf api_docs_build .turbo",
+    "clean": "rm -rf .turbo",
     "check:license": "node scripts/check-license.mjs",
     "check:package": "node scripts/check-package.mjs",
     "check:consume": "node scripts/check-consume.mjs",
@@ -62,7 +61,6 @@
     "esbuild-plugin-copy": "^2.1.1",
     "playwright": "^1.65.1",
     "publint": "0.3.25",
-    "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

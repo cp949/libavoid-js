@@ -12,7 +12,6 @@ vitest의 기능 시험 밖에서 도는 검사의 범위와 규칙이다. 테�
 | 객체 생성·삭제와 callback 수명을 다루는 `src/` 코드 | `pnpm leakcheck` |
 | `package.json`의 `exports`·`files`·`types`, 타입 선언 | `pnpm build`, `pnpm check:package`, `pnpm check:consume` |
 | wasm을 불러오는 코드(`src/common.js`, entry 파일) | `pnpm build`, `pnpm check:consume` |
-| `typings/`, 패키지 `README.md`, `docs/`, `CHANGELOG.md`, `typedoc.json` | `pnpm api-docs` |
 | 경로 계산 성능에 영향을 주는 build 설정 | bench(아래 "성능 측정") |
 
 ## 타입 시험
@@ -53,12 +52,6 @@ vitest의 기능 시험 밖에서 도는 검사의 범위와 규칙이다. 테�
 
 - 실행: `pnpm check:license`. `verify`가 돌린다.
 - 위치: `scripts/check-license.mjs`. 루트 `LICENSE`가 원본이다.
-
-## API 문서 build
-
-- 실행: `pnpm api-docs`. 결과는 `api_docs_build/`다.
-- `typedoc.json`이 경고를 오류로 처리한다.
-- `Docs` workflow가 pull request에서 build하고, `master` push에서 배포를 시도한다.
 
 ## 성능 측정
 

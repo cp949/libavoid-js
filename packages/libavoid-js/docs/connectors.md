@@ -1,13 +1,8 @@
----
-title: Connectors
-group: Guides
----
-
 # Connectors
 
 A connector is a line between two ends that the router routes around shapes
-and junctions. It is created with {@link Router.addConnector} and routed at the
-next {@link Router.processTransaction}.
+and junctions. It is created with `Router.addConnector` and routed at the
+next `Router.processTransaction`.
 
 ## Transactions
 
@@ -29,13 +24,13 @@ callback is not called any more. Deleting the router from a callback throws.
 If a callback throws, the other callbacks still run and
 `processTransaction()` then throws the first error.
 
-The callback receives the same {@link ConnRef} object it was registered on.
-You can also read {@link ConnRef.displayRoute} directly after
+The callback receives the same `ConnRef` object it was registered on.
+You can also read `ConnRef.displayRoute` directly after
 `processTransaction()`.
 
 ## Connector ends
 
-An end ({@link ConnEndLike}) is a free point `{ x, y }`, the pins of a shape
+An end (`ConnEndLike`) is a free point `{ x, y }`, the pins of a shape
 `{ shape, pin }` or a junction `{ junction }`, and can be changed later:
 
 ```js
@@ -61,9 +56,9 @@ router.addConnector({ shape: a, pin: 1 }, { shape: b, pin: 1 });
 ```
 
 When several pins share a class id, the router picks the best one for each
-connector. Use {@link ShapeConnectionPin.setConnectionCost} to prefer some pins
-and {@link ShapeConnectionPin.setExclusive} to allow only one connector per pin.
-See {@link ShapePinOptions} for absolute offsets and insets.
+connector. Use `ShapeConnectionPin.setConnectionCost` to prefer some pins
+and `ShapeConnectionPin.setExclusive` to allow only one connector per pin.
+See `ShapePinOptions` for absolute offsets and insets.
 
 ## Junctions
 
@@ -82,7 +77,7 @@ router.moveJunction(j, j.recommendedPosition());
 router.processTransaction();
 ```
 
-Use {@link JunctionRef.setPositionFixed} to keep a junction where it is.
+Use `JunctionRef.setPositionFixed` to keep a junction where it is.
 
 ## Route quality
 

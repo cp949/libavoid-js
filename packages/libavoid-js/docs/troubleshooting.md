@@ -1,8 +1,3 @@
----
-title: Troubleshooting
-group: Guides
----
-
 # Troubleshooting
 
 ## The wasm file is not found
@@ -25,7 +20,7 @@ as that of the [libavoid.wasm file](https://github.com/cp949/libavoid-js/blob/ma
 
 ## WebAssembly may not be compiled
 
-{@link AvoidLibType.load | AvoidLib.load()} fails with
+`AvoidLib.load()` fails with
 `RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): Wasm code generation disallowed by embedder)`
 or, in a browser, a `CompileError` that refers to the Content Security Policy.
 The environment does not allow compiling WebAssembly:
@@ -55,7 +50,7 @@ The environment does not allow compiling WebAssembly:
 
 ## `Avoid library should be initialized before using`
 
-{@link AvoidLibType.getInstance | AvoidLib.getInstance()} was called before
+`AvoidLib.getInstance()` was called before
 `await AvoidLib.load()` finished.
 
 ## The example does not work when opening `index.html`
@@ -66,7 +61,7 @@ server. In this repository, run the browser example with
 
 ## A connector goes straight through shapes
 
-- Check {@link ConnRef.hasValidRoute}: if it is `false`, the router found no
+- Check `ConnRef.hasValidRoute`: if it is `false`, the router found no
   route, for example because pin directions or obstacles rule out every path,
   and fell back to a straight line.
 - Check that the end is attached with `{ shape, pin }`. A shape's bounds
@@ -80,7 +75,7 @@ and the argument, e.g.
 `Router.setRoutingParameter: invalid RoutingParameter value 9`. A misspelt enum
 name such as `Avoid.ConnType.Orthogonal` is `undefined` and throws a
 `TypeError`; a number that is not a value of the enum throws a `RangeError`.
-The `@throws` sections of the API reference list the errors of each method.
+The `@throws` tags in the [TypeScript typings](../typings/libavoid.d.ts) list the errors of each method.
 
 ## Still stuck?
 

@@ -3,7 +3,7 @@
 `Aksem/libavoid-js`의 fork다. 라이브러리 `@cp949/libavoid-js`와 예제를 담은 pnpm + Turborepo 모노레포다.
 
 - 구성과 명령은 `README.md`를 따른다.
-- build, 디버깅, 문서 생성은 `CONTRIBUTING.md`를 따른다.
+- build와 디버깅은 `CONTRIBUTING.md`를 따른다.
 - 배포 절차는 `packages/libavoid-js/docs/release.md`를 따른다.
 - 공개 API의 원천은 `packages/libavoid-js/typings/libavoid.d.ts`다. 구현은 `src/api.js`다.
 - upstream(`Aksem/libavoid-js`)에는 지시 없이 issue, pull request, push를 만들지 않는다.

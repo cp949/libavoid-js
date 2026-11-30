@@ -216,9 +216,6 @@ def main():
   copyfile('dist_debug/libavoid.wasm', '../debug-src/generated/libavoid.wasm')
   copyfile('dist_debug/libavoid.wasm.map', '../debug-src/generated/libavoid.wasm.map')
   
-  # logger.info('Build API documentation')
-  # execute_command('pnpm api-docs', logger, '../')
-
   logger.info('Build production version for web')
   output_dir = 'generated_web'
   compile(output_dir, 'dist_web', debug=False)

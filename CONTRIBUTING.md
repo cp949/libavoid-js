@@ -106,22 +106,6 @@ The address of the source map is hardcoded in `tools/generate.py` and is always
    `python3 -m http.server 8080 --bind 127.0.0.1`, and open
    <http://localhost:8080/debug-src/crash.html>.
 
-## Documentation
-
-The documentation site is built with [TypeDoc](https://typedoc.org/) by
-`pnpm api-docs` into `api_docs_build` (open `index.html`). The `Docs` workflow
-builds it and deploys it to GitHub Pages on every push to `master`; the deploy
-step needs GitHub Pages to be enabled for the repository. It consists of:
-
-- `README.md`: the start page;
-- the guides in `docs/` and `CHANGELOG.md`, added as pages by the `@document`
-  tags at the top of `typings/libavoid.d.ts` (`docs/release.md` is not one of
-  them). A new page needs a `title` and `group` in its front matter and a
-  `@document` tag;
-- the API reference, generated from `typings/libavoid.d.ts`.
-
-Notes for maintainers that should not be published go in `docs/dev/`.
-
 ## Lessons learned
 
 - WebIDL is a powerful concept, but implementation in emscripten toolset is not very actively developed and if certain feature is missing such as support of callbacks or you encounter a bug, you should be ready to implement or to fix it by yourself. We started with WebIDL(own fork with implementation of callbacks, support of prefixed enums and more) and then switched to embind. Embind supports more features, so probability you need to modify it is lower, and it is more performant.

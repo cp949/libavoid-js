@@ -3,7 +3,6 @@ __pycache__
 
 build
 .vitest
-api_docs_build
 .turbo
 *.tsbuildinfo
 packages/libavoid-js/adaptagrams
