@@ -470,17 +470,39 @@ function installRouter(avoid, ownership, states) {
   }
   proto.delete = deleteRouter;
   proto[Symbol.dispose] = deleteRouter;
-  installRouterFlagCheck(avoid);
+  installSegmentPenaltyCheck(avoid, states);
+  installRouterFlagCheck(avoid, states);
+}
+
+// libavoid는 정렬 경로를 찾을 때 segmentPenalty가 0보다 크다고 assert한다(makepath.cpp).
+// 정렬 라우팅을 쓰는 router만 0을 거부한다. 음수는 libavoid가 기본값으로 바꾼다.
+function installSegmentPenaltyCheck(avoid, states) {
+  const proto = avoid.Router.prototype;
+  const setRoutingParameter = proto.setRoutingParameter;
+  const { segmentPenalty } = avoid.RoutingParameter;
+  proto.setRoutingParameter = function (parameter, value) {
+    if (parameter === segmentPenalty && value === 0 && states.of(this).orthogonal) {
+      throw new RangeError(
+        "Router.setRoutingParameter: segmentPenalty must not be 0 on a router with OrthogonalRouting " +
+          "(libavoid needs a bend penalty to route orthogonally); use a small positive value instead",
+      );
+    }
+    return setRoutingParameter.call(this, parameter, value);
+  };
 }
 
 // RouterFlag의 어느 비트도 없으면 libavoid가 assert하고, 그 밖의 비트는 무시한다.
 // Proxy라서 prototype, instanceof, name은 embind 생성자 그대로다.
-function installRouterFlagCheck(avoid) {
+// 정렬 라우팅을 쓰는지는 router 상태에 남긴다. libavoid가 flags를 돌려주지 않는다.
+function installRouterFlagCheck(avoid, states) {
   const allFlags = Object.values(avoid.RouterFlag).reduce((all, flag) => all | flag, 0);
+  const { OrthogonalRouting } = avoid.RouterFlag;
   const CheckedRouter = new Proxy(avoid.Router, {
     construct(target, args, newTarget) {
-      integerIn(args[0], 1, allFlags, "flags", "Router");
-      return Reflect.construct(target, args, newTarget);
+      const flags = integerIn(args[0], 1, allFlags, "flags", "Router");
+      const router = Reflect.construct(target, args, newTarget);
+      states.of(router).orthogonal = (flags & OrthogonalRouting) !== 0;
+      return router;
     },
   });
   avoid.Router = CheckedRouter;

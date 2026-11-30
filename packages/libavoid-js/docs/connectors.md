@@ -88,3 +88,7 @@ router.setRoutingParameter(Avoid.RoutingParameter.shapeBufferDistance, 10);
 router.setRoutingParameter(Avoid.RoutingParameter.segmentPenalty, 50);
 router.setRoutingParameter(Avoid.RoutingParameter.crossingPenalty, 200);
 ```
+
+On a router created with `OrthogonalRouting`, alone or together with
+`PolyLineRouting`, `segmentPenalty` must be positive: `setRoutingParameter`
+throws a `RangeError` for 0, even if all its connectors are polyline.

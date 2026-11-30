@@ -7,6 +7,7 @@
 // Fields: title, run(Avoid), and optionally
 //  - expectLeak: the scenario must leak (positive control of the check itself);
 //  - known: a known leak that does not fail the run (reason as text).
+import { runRandomOperations } from "../../test/random-operations.mjs";
 
 function fullScene(Avoid, router) {
   const { ConnDirFlag, ConnType, RoutingParameter } = Avoid;
@@ -203,6 +204,15 @@ export const scenarios = {
         });
       }
       router.delete();
+    },
+  },
+
+  // AddressSanitizer가 release build에서 드러나지 않는 해제 후 사용을 잡는다.
+  // 각 seed는 끝에서 router.delete()를 부른다.
+  randomOperations: {
+    title: "seed 고정 무작위 연산",
+    run(Avoid) {
+      for (let seed = 1; seed <= 5; seed++) runRandomOperations(Avoid, { seed, steps: 100 });
     },
   },
 

@@ -1,0 +1,28 @@
+libavoid: 자기 자신과 겹치는 정렬 경로의 nudging assert 수정
+
+nudgeSharedPathsWithCommonEndPoint를 끈 router에서 nudging은 이웃한 두
+segment가 "끝점을 공유하는 두 connector" 목록에 있는지 찾는다.
+checkpoint 때문에 한 connector의 경로가 자기 자신과 나란히 지나가면 두
+segment가 같은 connector에 속한다. 이때 같은 id 두 개로 UnsignedPair를
+만들어 assert(orthogonal.cpp)가 발생했다.
+
+목록에는 서로 다른 connector의 쌍만 들어간다. 같은 connector이면 찾지 않고
+건너뛴다. 추가한 조건에 걸리는 경우는 수정 전에 모두 그 assert에 도달했으므로,
+assert가 없던 장면의 경로는 바뀌지 않는다.
+
+대상: adaptagrams v1.0.9. 적용: tools/generate.py (tools/adaptagrams_source.py).
+
+diff --git a/cola/libavoid/orthogonal.cpp b/cola/libavoid/orthogonal.cpp
+index f9018848..638f5254 100644
+--- a/cola/libavoid/orthogonal.cpp
++++ b/cola/libavoid/orthogonal.cpp
+@@ -2800,6 +2800,9 @@ void ImproveOrthogonalRoutes::nudgeOrthogonalRoutes(size_t dimension,
+                         thisSepDist = 0;
+                     }
+                     else if (!nudgeSharedPathsWithCommonEnd &&
++                            // 같은 connector의 두 segment는 이 목록에 없다.
++                            // UnsignedPair는 같은 id 두 개를 assert로 거부한다.
++                            (currSegment->connRef != prevSeg->connRef) &&
+                             (m_shared_path_connectors_with_common_endpoints.count(
+                                  UnsignedPair(currSegment->connRef->id(), prevSeg->connRef->id())) > 0))
+                     {

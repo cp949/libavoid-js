@@ -1,0 +1,35 @@
+libavoid: polyline 대각선 segment를 나눌 때의 assert 수정
+
+crossingPenalty나 fixedSharedPathPenalty가 0보다 크면 ConnectorCrossings는
+polyline 경로를 다른 경로의 점에서 나눈다(splitBranchingSegments). 나눈 점의
+vertex 번호는 midVertexNumber()가 정한다. 이 함수는 segment 양 끝이 shape
+꼭짓점(0~3)이나 변 중간점(4~7)이 아니면 segment가 수평이나 수직이라고
+assert(connector.cpp)한다. polyline 경로의 대각선 segment는 끝점이 junction이나
+shape pin(번호 9), checkpoint(번호 8)일 수 있다. 그 위에 다른 connector의
+checkpoint(번호 8)가 정확히 놓이면 이 assert에 도달했다.
+
+번호 4~7은 수평·수직 변에서의 nudging 방향이라 대각선에는 해당하는 값이 없다.
+대각선이면 끝점이 둘 다 새 점일 때처럼 kUnassignedVertexNumber를 돌려준다.
+추가한 조건에 걸리는 경우는 수정 전에 모두 그 assert에 도달했으므로, assert가
+없던 장면의 경로는 바뀌지 않는다.
+
+대상: adaptagrams v1.0.9. 적용: tools/generate.py (tools/adaptagrams_source.py).
+
+diff --git a/cola/libavoid/connector.cpp b/cola/libavoid/connector.cpp
+index 7ab0b2a1..b318d648 100644
+--- a/cola/libavoid/connector.cpp
++++ b/cola/libavoid/connector.cpp
+@@ -1590,6 +1590,13 @@ static int midVertexNumber(const Point& p0, const Point& p1, const Point& c)
+         }
+         return vn_mid + 4;
+     }
++    if ((p0.x != p1.x) && (p0.y != p1.y))
++    {
++        // polyline 경로의 대각선 segment다. 아래의 번호 4~7은 수평·수직 변에서
++        // nudging 방향을 나타내므로 대각선에는 해당하는 값이 없다.
++        // 끝점이 둘 다 새 점일 때처럼 번호를 정하지 않는다.
++        return kUnassignedVertexNumber;
++    }
+     COLA_ASSERT((p0.x == p1.x) || (p0.y == p1.y));
+     if (p0.vn != kUnassignedVertexNumber)
+     {

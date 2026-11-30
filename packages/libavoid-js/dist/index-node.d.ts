@@ -227,10 +227,19 @@ export interface Router extends Handle {
    * negative value picks a sensible default. Takes effect at the next
    * processTransaction().
    *
+   * On a router created with `OrthogonalRouting`, alone or together with
+   * `PolyLineRouting`, `segmentPenalty` cannot be 0, even if all its
+   * connectors are polyline: orthogonal routing needs a bend penalty. Use a
+   * small positive value instead.
+   *
    * @throws TypeError or RangeError if `parameter` is not a RoutingParameter
    *   value or `value` is not a finite number.
+   * @throws RangeError if `parameter` is `segmentPenalty`, `value` is 0 and
+   *   the router supports orthogonal routing.
    * @remarks libavoid: each parameter, with its default, is documented on
-   * libavoid's `RoutingParameter` enum.
+   * libavoid's `RoutingParameter` enum. libavoid asserts (and aborts the
+   * module) when it routes an orthogonal connector with a `segmentPenalty`
+   * of 0.
    */
   setRoutingParameter(parameter: RoutingParameterValue, value: number): void;
   /**
@@ -253,15 +262,24 @@ export interface Router extends Handle {
    * shape through its pins (`shape.addPin`). Takes effect at the next
    * processTransaction().
    *
+   * A polygon must be convex, with its points in clockwise order on screen
+   * (y pointing down), like the corners of a rectangle listed top-left,
+   * top-right, bottom-right, bottom-left. This is not checked: other
+   * polygons give wrong routes, e.g. polyline routes straight through the
+   * shape.
+   *
    * @throws RangeError if a polygon has fewer than 3 points.
    * @remarks libavoid: `new ShapeRef(router, polygon, id)`; a rectangle is
-   * passed as a 4-point polygon.
+   * passed as a 4-point polygon in this order. The polygon rule comes from
+   * libavoid's `inPoly()`, which decides whether a point lies inside a shape
+   * and only works for convex polygons in this orientation.
    */
   addShape(shape: RectLike | readonly PointLike[], options?: AddOptions): ShapeRef;
   /**
    * Moves or resizes the shape to a new rectangle or polygon. The number of
    * points cannot change (a rectangle has 4): to change it, delete the shape
-   * and add a new one. Takes effect at the next processTransaction().
+   * and add a new one. A polygon must be convex and in clockwise order, as
+   * for addShape(). Takes effect at the next processTransaction().
    *
    * @throws RangeError if the number of points differs from the shape's.
    * @remarks libavoid: `Router::moveShape(shape, polygon)`. The restriction on
@@ -346,6 +364,11 @@ export interface Obstacle extends Handle {
   /**
    * Bounding box of the polygon grown by the router's `shapeBufferDistance`,
    * i.e. the area connectors are routed around.
+   *
+   * @remarks libavoid: a box of zero width or height, e.g. of a line-shaped
+   * shape, is widened to the nearest doubles on both sides in that direction
+   * by a patch (`tools/patches/`), because orthogonal routing cannot handle
+   * zero-extent obstacles.
    */
   routingBox(): Rect;
 }

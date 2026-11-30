@@ -3419,6 +3419,8 @@ function createRouterStates() {
         states.set(
           router,
           state = {
+            // OrthogonalRouting flag로 만든 router인지. Router 생성자가 정한다.
+            orthogonal: false,
             // 현재 transaction에서 추가한 shape, junction.
             pendingAdds: /* @__PURE__ */ new Set(),
             // 아직 처리되지 않은 connector 끝 변경.
@@ -3806,14 +3808,31 @@ function installRouter(avoid, ownership, states) {
   }
   proto.delete = deleteRouter;
   proto[Symbol.dispose] = deleteRouter;
-  installRouterFlagCheck(avoid);
+  installSegmentPenaltyCheck(avoid, states);
+  installRouterFlagCheck(avoid, states);
 }
-function installRouterFlagCheck(avoid) {
+function installSegmentPenaltyCheck(avoid, states) {
+  const proto = avoid.Router.prototype;
+  const setRoutingParameter = proto.setRoutingParameter;
+  const { segmentPenalty } = avoid.RoutingParameter;
+  proto.setRoutingParameter = function(parameter, value) {
+    if (parameter === segmentPenalty && value === 0 && states.of(this).orthogonal) {
+      throw new RangeError(
+        "Router.setRoutingParameter: segmentPenalty must not be 0 on a router with OrthogonalRouting (libavoid needs a bend penalty to route orthogonally); use a small positive value instead"
+      );
+    }
+    return setRoutingParameter.call(this, parameter, value);
+  };
+}
+function installRouterFlagCheck(avoid, states) {
   const allFlags = Object.values(avoid.RouterFlag).reduce((all, flag) => all | flag, 0);
+  const { OrthogonalRouting } = avoid.RouterFlag;
   const CheckedRouter = new Proxy(avoid.Router, {
     construct(target, args, newTarget) {
-      integerIn(args[0], 1, allFlags, "flags", "Router");
-      return Reflect.construct(target, args, newTarget);
+      const flags = integerIn(args[0], 1, allFlags, "flags", "Router");
+      const router = Reflect.construct(target, args, newTarget);
+      states.of(router).orthogonal = (flags & OrthogonalRouting) !== 0;
+      return router;
     }
   });
   avoid.Router = CheckedRouter;

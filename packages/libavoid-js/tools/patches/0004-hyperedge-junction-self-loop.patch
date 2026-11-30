@@ -1,0 +1,36 @@
+libavoid: 두 끝이 같은 junction인 connector의 hyperedge 개선 수정
+
+improveHyperedgeRoutesMovingJunctions(기본값 켜짐)가 hyperedge tree를 만들 때
+connector의 두 끝 junction이 이미 tree에 있는지를 둘 다 먼저 확인한다. 두
+끝이 같은 junction이면 그 junction의 node를 둘 만들고, 뒤의 것이 앞의 것을
+가린다. checkpoint가 있어 경로 점이 셋 이상이면 이 tree를 다루다 잘못된
+메모리에 접근한다. debug build는 memory access out of bounds로 멈췄고,
+release build에서는 processTransaction()이 끝나지 않거나 abort했다.
+
+두 끝이 같은 junction인 connector는 tree의 가지가 아니라 고리다. tree를
+만들 때 건너뛴다. 그 connector의 경로는 개선 전의 라우팅 결과 그대로다.
+다른 connector의 tree는 바뀌지 않는다.
+고리 connector는 junction의 원래 위치를 도는 개선 전 경로를 유지하고, 다른
+가지는 추천 위치(recommendedPosition)를 따른다.
+
+대상: adaptagrams v1.0.9. 적용: tools/generate.py (tools/adaptagrams_source.py).
+
+diff --git a/cola/libavoid/hyperedgeimprover.cpp b/cola/libavoid/hyperedgeimprover.cpp
+index bf7c357c..9e013c20 100644
+--- a/cola/libavoid/hyperedgeimprover.cpp
++++ b/cola/libavoid/hyperedgeimprover.cpp
+@@ -812,6 +812,14 @@ void HyperedgeImprover::execute(bool canMakeMajorChanges)
+             continue;
+         }
+ 
++        if (jFront == jBack)
++        {
++            // 두 끝이 같은 junction이면 아래에서 그 junction의 node를 둘 만든다.
++            // 고리라서 hyperedge tree의 가지가 아니므로 tree에 넣지 않는다.
++            ++connRefIt;
++            continue;
++        }
++
+         bool seenFront = (m_hyperedge_tree_junctions.find(jFront) !=
+                 m_hyperedge_tree_junctions.end());
+         bool seenBack = (m_hyperedge_tree_junctions.find(jBack) !=

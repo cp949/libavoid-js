@@ -10,6 +10,8 @@ export function createRouterStates() {
         states.set(
           router,
           (state = {
+            // OrthogonalRouting flag로 만든 router인지. Router 생성자가 정한다.
+            orthogonal: false,
             // 현재 transaction에서 추가한 shape, junction.
             pendingAdds: new Set(),
             // 아직 처리되지 않은 connector 끝 변경.

@@ -1,0 +1,54 @@
+libavoid: 폭이나 높이가 0인 장애물의 정렬 라우팅 assert 수정
+
+정렬 라우팅의 visibility sweep과 nudging은 장애물의 routing box를 쓴다.
+폭이 0인 box는 LineSegment의 assert(orthogonal.cpp)에, 높이가 0인 box는
+processShiftEvent의 assert(scanline.cpp)에 도달했다. shapeBufferDistance가
+0일 때 선 모양 shape(폭이나 높이가 0인 사각형, 한 직선 위의 다각형)와,
+idealNudgingDistance가 0이거나 좌표에 비해 아주 작을 때의 고정 junction이
+해당한다.
+
+Obstacle::routingBox()가 폭이나 높이가 0인 방향만 양쪽으로 가장 가까운
+double까지 넓힌다. 그 밖의 box는 바뀌지 않는다. polyline 라우팅은 routing
+box가 아니라 routing polygon을 쓰므로 경로가 바뀌지 않는다. 정렬 라우팅에서
+이 조건에 걸리는 장면은 수정 전에 모두 assert에 도달했다. ShapeRef::position()과
+routingBox()의 결과는 넓힌 방향에서 double 한 칸만큼 달라질 수 있다.
+
+대상: adaptagrams v1.0.9. 적용: tools/generate.py (tools/adaptagrams_source.py).
+
+diff --git a/cola/libavoid/obstacle.cpp b/cola/libavoid/obstacle.cpp
+index 6e921f3b..465aef0a 100644
+--- a/cola/libavoid/obstacle.cpp
++++ b/cola/libavoid/obstacle.cpp
+@@ -23,6 +23,9 @@
+ */
+ 
+ 
++#include <cfloat>
++#include <cmath>
++
+ #include "libavoid/obstacle.h"
+ #include "libavoid/router.h"
+ #include "libavoid/connectionpin.h"
+@@ -272,7 +275,21 @@ Box Obstacle::routingBox(void) const
+     COLA_ASSERT(m_router);
+ 
+     double bufferSpace = m_router->routingParameter(shapeBufferDistance);
+-    return m_polygon.offsetBoundingBox(bufferSpace);
++    Box box = m_polygon.offsetBoundingBox(bufferSpace);
++    // 정렬 라우팅의 sweep과 nudging은 폭이나 높이가 0인 box를 다루지 못하고 assert한다.
++    // 선 모양 shape와 크기가 0인 junction이 그렇다.
++    // 그 방향만 양쪽으로 가장 가까운 double까지 넓힌다.
++    if (box.min.x == box.max.x)
++    {
++        box.min.x = std::nextafter(box.min.x, -DBL_MAX);
++        box.max.x = std::nextafter(box.max.x, DBL_MAX);
++    }
++    if (box.min.y == box.max.y)
++    {
++        box.min.y = std::nextafter(box.min.y, -DBL_MAX);
++        box.max.y = std::nextafter(box.max.y, DBL_MAX);
++    }
++    return box;
+ }
+ 
+ 
