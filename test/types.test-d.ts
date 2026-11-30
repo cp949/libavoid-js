@@ -113,7 +113,8 @@ describe("libavoid typings", () => {
     const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
     const junction = router.addJunction({ x: 50, y: 50 });
     expectTypeOf(junction).toEqualTypeOf<JunctionRef>();
-    junction.addPin({ classId: 2 });
+    // @ts-expect-error junction에는 pin을 추가할 수 없다.
+    () => junction.addPin({ classId: 2 });
     const conn = router.addConnector({ x: 0, y: 0, directions: Avoid.ConnDirFlag.ConnDirUp }, { junction });
     conn.setRoutingCheckpoints([{ x: 10, y: 10 }, { x: 20, y: 20, arrival: Avoid.ConnDirFlag.ConnDirLeft }]);
     expectTypeOf(conn.routingCheckpoints()).toEqualTypeOf<Checkpoint[]>();

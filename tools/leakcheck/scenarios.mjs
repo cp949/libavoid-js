@@ -189,19 +189,6 @@ export const scenarios = {
     },
   },
 
-  junctionPins: {
-    title: "several pins on one junction",
-    run(Avoid) {
-      const router = new Avoid.Router(Avoid.RouterFlag.OrthogonalRouting);
-      const junction = router.addJunction({ x: 0, y: 0 });
-      junction.addPin({ classId: 3 });
-      junction.addPin({ classId: 4 });
-      router.addConnector({ x: 50, y: 0 }, { junction });
-      router.processTransaction();
-      router.delete();
-    },
-  },
-
   control: {
     title: "positive control: a router that is never deleted",
     expectLeak: true,

@@ -36,7 +36,7 @@ router.delete();                                                      // frees e
 - **Geometry out:** `Point` and `Rect` instances. They are plain JS: no
   `.delete()`, and they survive spread, `JSON.stringify` and `postMessage`.
 - **Objects:** created by `router.addShape` / `addJunction` / `addConnector` and
-  `shape.addPin` / `junction.addPin`, and owned by the router. `obj.delete()` (or
+  `shape.addPin`, and owned by the router. `obj.delete()` (or
   `using`) removes one; `router.delete()` frees everything. Using a deleted object
   throws.
 
@@ -77,7 +77,7 @@ router.delete();                                                      // frees e
 |---|---|
 | `new Avoid.ShapeConnectionPin(shape, classId, x, y, proportional, insideOffset, dirs)` | `shape.addPin({ classId, x, y, proportional, insideOffset, directions })`; `proportional` defaults to `true`, `insideOffset` to `0`, `directions` to `ConnDirAll` |
 | 6-argument `ShapeConnectionPin(shape, classId, x, y, insideOffset, dirs)` | `shape.addPin({ classId, x, y, insideOffset, directions })` |
-| `new Avoid.ShapeConnectionPin(junction, classId, dirs)` | `junction.addPin({ classId, directions })` |
+| `new Avoid.ShapeConnectionPin(junction, classId, dirs)` | removed; `{ junction }` ends attach at the junction's position |
 | `pin.position(polygon)` | removed; `pin.position()` returns the position on the current shape |
 | `pin.updatePosition(point)` | `pin.updatePosition({ x, y })` |
 | `new Avoid.ConnEnd(point)` | `{ x, y }` (optionally `directions`) |

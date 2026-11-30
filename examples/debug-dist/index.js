@@ -1691,22 +1691,6 @@ Originally allocated`);
         return ret;
       };
     },
-    "ttfunn": function anonymous(humanName, throwBindingError2, invoker, fn, runDestructors2, fromRetWire, toClassParamWire, toArg0Wire, toArg1Wire, checkArgCount2, minArgs, maxArgs) {
-      if (arguments.length !== 12) {
-        throw new Error(humanName + "Expected 12 closure arguments " + arguments.length + " given.");
-      }
-      return function(arg0, arg1) {
-        checkArgCount2(arguments.length, minArgs, maxArgs, humanName, throwBindingError2);
-        var destructors = [];
-        var thisWired = toClassParamWire(destructors, this);
-        var arg0Wired = toArg0Wire(destructors, arg0);
-        var arg1Wired = toArg1Wire(destructors, arg1);
-        var rv = invoker(fn, thisWired, arg0Wired, arg1Wired);
-        runDestructors2(destructors);
-        var ret = fromRetWire(rv);
-        return ret;
-      };
-    },
     // class ShapeConnectionPin
     // methods
     // class ConnRef
@@ -3898,17 +3882,6 @@ function installObstacles(avoid, ownership) {
     }
   });
   Object.assign(JunctionRef.prototype, {
-    addPin(pin) {
-      const context = "JunctionRef.addPin";
-      requireObject(pin, "pin", context);
-      return ownership.add(
-        this,
-        this._addPin(
-          integerIn(pin.classId, 1, MAX_PIN_CLASS_ID, "pin.classId", context),
-          directionsOf(pin.directions, "pin.directions", context)
-        )
-      );
-    },
     recommendedPosition() {
       const { x, y } = this._recommendedPosition();
       return new Point(x, y);
@@ -4031,11 +4004,7 @@ function installPin(avoid, ownership) {
       rawSetConnectionCost.call(this, cost);
     },
     updatePosition(position) {
-      const context = "ShapeConnectionPin.updatePosition";
-      if (ownership.ownerOf(this) instanceof avoid.JunctionRef) {
-        throw new TypeError(`${context}: not supported for a junction's pin, it is always at the junction's position`);
-      }
-      this._updatePosition(...pointArgs(position, "position", context));
+      this._updatePosition(...pointArgs(position, "position", "ShapeConnectionPin.updatePosition"));
     },
     delete: deletePin,
     [Symbol.dispose]: deletePin,

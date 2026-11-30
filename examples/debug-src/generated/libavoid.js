@@ -2192,21 +2192,6 @@ var ret = fromRetWire(rv);
 return ret;
 }
 
-},'ttfunn': function anonymous(humanName,throwBindingError,invoker,fn,runDestructors,fromRetWire,toClassParamWire,toArg0Wire,toArg1Wire,checkArgCount,minArgs,maxArgs
-) {
-if (arguments.length !== 12){ throw new Error(humanName + "Expected 12 closure arguments " + arguments.length + " given."); }
-return function (arg0,arg1) {
-checkArgCount(arguments.length, minArgs, maxArgs, humanName, throwBindingError);
-var destructors = [];
-var thisWired = toClassParamWire(destructors, this);
-var arg0Wired = toArg0Wire(destructors, arg0);
-var arg1Wired = toArg1Wire(destructors, arg1);
-var rv = invoker(fn,thisWired,arg0Wired,arg1Wired);
-runDestructors(destructors);
-var ret = fromRetWire(rv);
-return ret;
-}
-
 },
 // class ShapeConnectionPin
 // methods

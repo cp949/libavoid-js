@@ -189,13 +189,10 @@ EMSCRIPTEN_BINDINGS(libavoid) {
     class_<Avoid::JunctionRef, base<Avoid::Obstacle>>("JunctionRef")
         .function("setPositionFixed", &Avoid::JunctionRef::setPositionFixed)
         .function("positionFixed", &Avoid::JunctionRef::positionFixed)
-        .function("_recommendedPosition", &Avoid::JunctionRef::recommendedPosition)
-        .function("_addPin", optional_override([](Avoid::JunctionRef& junction, unsigned int classId, unsigned int directions) {
-            return new Avoid::ShapeConnectionPin(&junction, classId, directions);
-        }), allow_raw_pointers());
+        .function("_recommendedPosition", &Avoid::JunctionRef::recommendedPosition);
 
-    // Owned by its shape or junction. Its destructor detaches it from the
-    // parent and from connector ends, so the embind .delete() is kept.
+    // Owned by its shape. Its destructor detaches it from the shape and from
+    // connector ends, so the embind .delete() is kept.
     class_<Avoid::ShapeConnectionPin>("ShapeConnectionPin")
         .function("setConnectionCost", &Avoid::ShapeConnectionPin::setConnectionCost)
         .function("_position", optional_override([](const Avoid::ShapeConnectionPin& pin) {

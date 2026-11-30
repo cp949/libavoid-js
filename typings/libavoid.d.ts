@@ -394,18 +394,8 @@ export interface ShapeRef extends Obstacle {
   addPin(pin: ShapePinOptions): ShapeConnectionPin;
 }
 
-/** Options of `JunctionRef.addPin`. */
-export interface JunctionPinOptions {
-  /** Pin class id (≥ 1). */
-  readonly classId: number;
-  /** Directions connectors may leave in. Default ConnDirAll. */
-  readonly directions?: ConnDirFlags;
-}
-
 /** A point where several connectors meet. Created by `router.addJunction`. */
 export interface JunctionRef extends Obstacle {
-  /** Adds a connection pin at the junction's position, deleted with the junction. */
-  addPin(pin: JunctionPinOptions): ShapeConnectionPin;
   /**
    * Sets whether the junction's position is fixed. If it is not (the
    * default), the router may suggest a better position while improving
@@ -543,8 +533,8 @@ export interface ConnRef extends Handle {
 }
 
 /**
- * A point on a shape or junction that connectors attach to. Created by
- * `shape.addPin` / `junction.addPin` and removed with its shape or junction.
+ * A point on a shape that connectors attach to. Created by `shape.addPin`
+ * and removed with its shape.
  * To remove a single pin, call its delete(), which takes effect immediately.
  */
 export interface ShapeConnectionPin extends Handle {
@@ -557,7 +547,7 @@ export interface ShapeConnectionPin extends Handle {
    *   negative.
    */
   setConnectionCost(cost: number): void;
-  /** Position on the parent shape's current polygon, or the junction's position. */
+  /** Position on the parent shape's current polygon. */
   position(): Point;
   /** Directions connectors may leave the pin in. */
   directions(): ConnDirFlags;
@@ -570,12 +560,9 @@ export interface ShapeConnectionPin extends Handle {
   /** Whether only one connector may attach to this pin; see setExclusive(). */
   isExclusive(): boolean;
   /**
-   * Moves a shape's pin. `position` is a new offset from the shape's top-left
+   * Moves the pin. `position` is a new offset from the shape's top-left
    * corner, interpreted like `x`/`y` of `ShapeRef.addPin`: a fraction of the
-   * size if the pin was created as `proportional`. Only for pins of shapes:
-   * a junction's pin is always at the junction's position.
-   *
-   * @throws TypeError for a junction's pin.
+   * size if the pin was created as `proportional`.
    */
   updatePosition(position: PointLike): void;
 }

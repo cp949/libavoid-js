@@ -7,6 +7,13 @@ group: Releases
 
 ## Unreleased
 
+### Removed
+
+- **Breaking:** `JunctionRef.addPin` and the `JunctionPinOptions` type.
+  `{ junction }` connector ends only use the centre pin that libavoid adds to
+  every junction, so a pin added with another class id was never used as an
+  end, although it could change routes. `ShapeRef.addPin` is unchanged.
+
 ### Fixed
 
 - With orthogonal routing, a connector with a junction as its source and an end

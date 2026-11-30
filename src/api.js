@@ -9,7 +9,7 @@
 //  - dispatches on argument types (embind only overloads on argument count);
 //  - converts geometry to and from Point / Rect / plain arrays;
 //  - tracks ownership: the router owns shapes, junctions and connectors, and
-//    shapes/junctions own their pins. `.delete()` / `Symbol.dispose` remove an
+//    shapes own their pins. `.delete()` / `Symbol.dispose` remove an
 //    object through its owner, and using a removed object throws instead of
 //    touching freed memory.
 import { Point, Rect, coordsFromPoints, finite, pointsFromCoords, rectFromBox } from "./geometry.js";
@@ -563,17 +563,6 @@ function installObstacles(avoid, ownership) {
   });
 
   Object.assign(JunctionRef.prototype, {
-    addPin(pin) {
-      const context = "JunctionRef.addPin";
-      requireObject(pin, "pin", context);
-      return ownership.add(
-        this,
-        this._addPin(
-          integerIn(pin.classId, 1, MAX_PIN_CLASS_ID, "pin.classId", context),
-          directionsOf(pin.directions, "pin.directions", context),
-        ),
-      );
-    },
     recommendedPosition() {
       const { x, y } = this._recommendedPosition();
       return new Point(x, y);
@@ -720,13 +709,7 @@ function installPin(avoid, ownership) {
       rawSetConnectionCost.call(this, cost);
     },
     updatePosition(position) {
-      const context = "ShapeConnectionPin.updatePosition";
-      // libavoid dereferences the parent shape, which a junction's pin does
-      // not have: the module aborts.
-      if (ownership.ownerOf(this) instanceof avoid.JunctionRef) {
-        throw new TypeError(`${context}: not supported for a junction's pin, it is always at the junction's position`);
-      }
-      this._updatePosition(...pointArgs(position, "position", context));
+      this._updatePosition(...pointArgs(position, "position", "ShapeConnectionPin.updatePosition"));
     },
     delete: deletePin,
     [Symbol.dispose]: deletePin,
