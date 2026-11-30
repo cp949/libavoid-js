@@ -329,6 +329,7 @@ export interface RouterConstructor {
    *   RouterFlag values, e.g.
    *   `Avoid.RouterFlag.PolyLineRouting | Avoid.RouterFlag.OrthogonalRouting`.
    *   Each connector is routed with one of them (`ConnRef.setRoutingType`).
+   * @throws RangeError unless `flags` is 1, 2 or 3 (at least one RouterFlag).
    */
   new (flags: number): Router;
   readonly prototype: Router;

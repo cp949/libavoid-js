@@ -424,6 +424,20 @@ function installRouter(avoid, ownership, states) {
   }
   proto.delete = deleteRouter;
   proto[Symbol.dispose] = deleteRouter;
+  installRouterFlagCheck(avoid);
+}
+
+// RouterFlag의 어느 비트도 없으면 libavoid가 assert하고, 그 밖의 비트는 무시한다.
+// Proxy라서 prototype, instanceof, name은 embind 생성자 그대로다.
+function installRouterFlagCheck(avoid) {
+  const allFlags = Object.values(avoid.RouterFlag).reduce((all, flag) => all | flag, 0);
+  const CheckedRouter = new Proxy(avoid.Router, {
+    construct(target, args, newTarget) {
+      integerIn(args[0], 1, allFlags, "flags", "Router");
+      return Reflect.construct(target, args, newTarget);
+    },
+  });
+  avoid.Router = CheckedRouter;
 }
 
 /**

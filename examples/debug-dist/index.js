@@ -3784,6 +3784,17 @@ function installRouter(avoid, ownership, states) {
   }
   proto.delete = deleteRouter;
   proto[Symbol.dispose] = deleteRouter;
+  installRouterFlagCheck(avoid);
+}
+function installRouterFlagCheck(avoid) {
+  const allFlags = Object.values(avoid.RouterFlag).reduce((all, flag) => all | flag, 0);
+  const CheckedRouter = new Proxy(avoid.Router, {
+    construct(target, args, newTarget) {
+      integerIn(args[0], 1, allFlags, "flags", "Router");
+      return Reflect.construct(target, args, newTarget);
+    }
+  });
+  avoid.Router = CheckedRouter;
 }
 function connEndOf(avoid, ownership, router, end, name, context) {
   const { ShapeRef, JunctionRef } = avoid;

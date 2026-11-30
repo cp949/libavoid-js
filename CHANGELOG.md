@@ -18,6 +18,8 @@ group: Releases
   next `processTransaction()`, which aborted the module. It now throws.
 - Deleting a shape or junction that a connector end had been attached to since
   the last `processTransaction()` aborted the module. It now throws.
+- `new Router(flags)` with no RouterFlag bit aborted the module. `flags` other
+  than 1, 2 or 3 now throw.
 
 ## 0.5.0 (2026-11-26)
 
