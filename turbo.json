@@ -5,14 +5,13 @@
       "dependsOn": [
         "^build"
       ],
+      // dist와 debug-dist는 git 추적 대상이다. turbo는 outputs에 선언한 추적 파일을 inputs에서 빼도 hash에 넣는다.
+      // 그래서 outputs를 두지 않는다. 복원할 outputs가 없으므로 cache를 끄고 매번 build한다.
+      "cache": false,
       "inputs": [
         "$TURBO_DEFAULT$",
         "!dist/**",
         "!debug-dist/**"
-      ],
-      "outputs": [
-        "dist/**",
-        "debug-dist/**"
       ]
     },
     "test": {

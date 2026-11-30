@@ -46,7 +46,7 @@ Install the dependencies with `pnpm install`.
 
 7. `pnpm check:package` checks the packed package with publint and attw, and `pnpm check:consume` installs the tarball outside the workspace and routes a connector with it. Both use the current `dist`. `pnpm check:license` checks that the package ships the `LICENSE` of the repository root.
 
-8. `pnpm clean` removes the documentation output and the Turborepo cache. It keeps `dist` and `debug-dist`, which are committed.
+8. `pnpm clean` removes the documentation output and the package's Turborepo logs. It keeps `dist` and `debug-dist`, which are committed. It also keeps the Turborepo cache: set `TURBO_FORCE=true` to run a task without it.
 
 Releases are published by hand; see [docs/release.md](packages/libavoid-js/docs/release.md). Record user-visible changes with `pnpm changeset` as described there.
 

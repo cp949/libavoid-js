@@ -60,8 +60,8 @@ pnpm changeset
    pnpm check:consume
    pnpm check:package
    ```
-   - `TURBO_FORCE=true`가 없으면 `check-types`, `test`, `build`가 turbo 캐시의 이전 결과를 쓸 수 있다.
-   - `clean`은 `api_docs_build`와 `.turbo`만 지운다. `dist`는 git 추적 대상이라 지우지 않는다.
+   - `TURBO_FORCE=true`가 없으면 `check-types`와 `test`가 turbo 캐시의 이전 결과를 쓸 수 있다. `build`는 캐시하지 않는다.
+   - `clean`은 패키지의 `api_docs_build`와 `.turbo`(task log)만 지운다. 저장소 루트의 turbo 캐시는 남는다. `dist`는 git 추적 대상이라 지우지 않는다.
    - `verify`의 `test`는 Node와 Chromium 시험을 모두 실행한다. Chromium이 필요하다(`pnpm --filter @cp949/libavoid-js exec playwright install chromium`).
    - 검증 뒤 `git status --short`가 비어 있어야 한다.
 5. 버전 태그를 만든다. `package.json`의 버전과 맞춘다.
