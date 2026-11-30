@@ -9,6 +9,11 @@ group: Releases
 
 ### Fixed
 
+- With orthogonal routing, a connector with a junction as its source and an end
+  point in line with the junction (same x or y) could abort the module. This
+  is a fix in libavoid itself, applied as a patch
+  (`tools/patches/0001-orthogonal-target-zero-length-edge.patch`). Routes of
+  diagrams that did not abort are not affected.
 - An error thrown by a connector callback aborted the whole module. It is now
   rethrown by `processTransaction()`.
 - Deleting a connector or the router from a connector callback could abort the

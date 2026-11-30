@@ -1,0 +1,30 @@
+libavoid: junction이 source인 정렬 connector의 assert 수정
+
+OrthogonalRouting에서 target이 junction의 connection pin과 직접 이웃하면,
+AStarPathPrivate::search()가 그 pin의 이웃을 훑는다. 이때 zero-length edge를
+방향 계산의 기준인 pin(replacementTar)이 아니라 tar의 좌표와 비교해,
+pin과 같은 좌표인 source dummy 정점이 남았다. 방향이 0이 되어
+determineEndPointLocation()의 assert(makepath.cpp)가 발생했다.
+
+추가한 조건에 걸리는 edge는 수정 전에 모두 그 assert에 도달했으므로,
+assert가 없던 장면의 경로는 바뀌지 않는다.
+
+대상: adaptagrams v1.0.9. 적용: tools/generate.py (tools/adaptagrams_source.py).
+
+diff --git a/cola/libavoid/makepath.cpp b/cola/libavoid/makepath.cpp
+index 713498ec..57a4ad9d 100644
+--- a/cola/libavoid/makepath.cpp
++++ b/cola/libavoid/makepath.cpp
+@@ -1014,8 +1014,11 @@ void AStarPathPrivate::search(ConnRef *lineRef, VertInf *src, VertInf *tar, Vert
+                 {
+                     EdgeInf *edge = *it;
+                     VertInf *other = edge->otherVert(replacementTar);
++                    // 방향은 replacementTar에서 구하므로 그 점과 같은 정점도 걸러야 한다.
++                    // 반대쪽 끝의 pin용 dummy 정점이 여기에 해당한다.
+                     if ((other == tar) || 
+-                            (other->point == tar->point))
++                            (other->point == tar->point) ||
++                            (other->point == replacementTar->point))
+                     {
+                         // Ignore edge we came from, or zero-length edges.
+                         continue;
