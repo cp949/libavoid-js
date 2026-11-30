@@ -36,6 +36,8 @@ const ENUM_PARAMETERS = [
  * bound classes (in tests) are left unchanged.
  */
 export function installApi(avoid) {
+  // module이 abort하면 common.js가 abort 메시지로 바꾼다.
+  avoid.abortReason = undefined;
   if (!avoid.Router) return;
   avoid.Point = Point;
   avoid.Rect = Rect;

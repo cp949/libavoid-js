@@ -6,8 +6,8 @@ import { BUILDS, bindingTest } from "./helpers.mjs";
 describe.each(BUILDS)("$name build: public surface", (build) => {
   const it = bindingTest(build);
 
-  it("the package exports only AvoidLib; everything else is on the module", async () => {
-    expect(Object.keys(await build.load())).toEqual(["AvoidLib"]);
+  it("the package exports only AvoidLib and createAvoidLib; everything else is on the module", async () => {
+    expect(Object.keys(await build.load())).toEqual(["AvoidLib", "createAvoidLib"]);
   });
 
   it("router-owned classes cannot be constructed directly", ({ Avoid }) => {

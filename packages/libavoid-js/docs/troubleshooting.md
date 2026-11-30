@@ -53,6 +53,43 @@ The environment does not allow compiling WebAssembly:
 `AvoidLib.getInstance()` was called before
 `await AvoidLib.load()` finished.
 
+## `Error: program has already aborted!`
+
+The wasm module aborted: the C++ code hit a fatal error, such as a failed
+assertion, and printed `Aborted(...)` with the reason to the console. Every
+later call into that module throws this error, and its routers and handles are
+lost. The API rejects the arguments known to abort the module, so please
+report an abort with its reason in GitHub Issues.
+
+To detect an abort and continue with a new module:
+
+```js
+AvoidLib.onAbort = (reason) => {
+  console.error("libavoid aborted:", reason);
+};
+
+// Later, e.g. when a call has thrown:
+if (AvoidLib.avoidLib === undefined) {
+  await AvoidLib.load(); // creates a new module with the same wasm; rebuild your routers on it
+}
+```
+
+- After an abort `AvoidLib.avoidLib` is `undefined`, and
+  `AvoidLib.getInstance()` throws an `Error` with the reason until
+  `AvoidLib.load()` has created a new module. Without an argument, `load()`
+  uses the `wasm` of the module that aborted; with one, it uses that `wasm`.
+- `Avoid.abortReason` of the aborted module holds the reason; it is
+  `undefined` while the module works.
+- `createAvoidLib({ onAbort })` creates an independent module. An abort of one
+  module leaves the others usable, so you can give each diagram its own module.
+
+## `AvoidLib.load` rejects with "already loaded or loading with another wasm"
+
+`AvoidLib` holds one module. A second `load()` with a different `wasm` than the
+first one rejects instead of ignoring the argument. Call `load()` without an
+argument to wait for the same module, or create a separate module with
+`createAvoidLib({ wasm })`.
+
 ## The example does not work when opening `index.html`
 
 Browsers do not load wasm from `file://` URLs; serve your files with an HTTP

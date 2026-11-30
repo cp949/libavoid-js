@@ -3453,6 +3453,7 @@ var ENUM_PARAMETERS = [
   ["ConnRef", "setRoutingType", "ConnType"]
 ];
 function installApi(avoid) {
+  avoid.abortReason = void 0;
   if (!avoid.Router) return;
   avoid.Point = Point;
   avoid.Rect = Rect;
@@ -4048,7 +4049,7 @@ function installPolygonUtilities(avoid) {
 }
 
 // src/common.js
-function moduleArgFor(wasm) {
+function moduleArgFor(wasm, caller) {
   if (wasm === void 0) {
     return { moduleArg: {} };
   }
@@ -4075,36 +4076,92 @@ function moduleArgFor(wasm) {
       }
     };
   }
-  throw new TypeError("AvoidLib.load: wasm must be a path or URL string, a URL or a WebAssembly.Module");
+  throw new TypeError(`${caller}: wasm must be a path or URL string, a URL or a WebAssembly.Module`);
+}
+function wasmKey(wasm) {
+  return wasm instanceof URL ? wasm.href : wasm;
+}
+function notifyAbort(callback, ...args) {
+  try {
+    callback?.(...args);
+  } catch (error) {
+    console.error(error);
+  }
+}
+async function createModule(initAvoid, wasm, caller, onAbort) {
+  const { moduleArg, failed } = moduleArgFor(wasm, caller);
+  let avoid;
+  let abortReason;
+  const handleAbort = (what) => {
+    if (abortReason !== void 0) return;
+    abortReason = String(what);
+    if (!avoid) return;
+    avoid.abortReason = abortReason;
+    notifyAbort(onAbort, abortReason, avoid);
+  };
+  moduleArg.onAbort = handleAbort;
+  const init = initAvoid(moduleArg);
+  const module = await (failed ? Promise.race([init, failed]) : init);
+  installApi(module);
+  Object.defineProperty(module, "onAbort", { value: handleAbort, writable: false, enumerable: false });
+  if (abortReason !== void 0) module.abortReason = abortReason;
+  avoid = module;
+  return module;
+}
+function abortedWhileLoading(caller, reason) {
+  return new Error(`${caller}: the module aborted while loading: ${reason}`);
 }
 var createAvoidLibObj = (initAvoid) => {
   let loading;
-  async function initialize(lib, wasm) {
-    const { moduleArg, failed } = moduleArgFor(wasm);
-    const init = initAvoid(moduleArg);
-    const avoidLib = await (failed ? Promise.race([init, failed]) : init);
-    installApi(avoidLib);
-    lib.avoidLib = avoidLib;
-  }
-  return {
+  let currentWasm;
+  let abortReason;
+  let abortedWasm;
+  const lib = {
     avoidLib: void 0,
+    onAbort: void 0,
     async load(wasm = void 0) {
-      if (this.avoidLib) {
-        console.log("Avoid library is already initialized");
+      if (lib.avoidLib || loading) {
+        moduleArgFor(wasm, "AvoidLib.load");
+        if (wasm !== void 0 && wasmKey(wasm) !== wasmKey(currentWasm)) {
+          throw new Error(
+            "AvoidLib.load: AvoidLib is already loaded or loading with another wasm. Use createAvoidLib() to create a separate module with a different wasm."
+          );
+        }
+        await loading;
         return;
       }
-      loading ??= initialize(this, wasm).finally(() => {
+      currentWasm = wasm === void 0 && abortReason !== void 0 ? abortedWasm : wasm;
+      loading = initialize(currentWasm).finally(() => {
         loading = void 0;
       });
       await loading;
     },
     getInstance() {
-      if (!this.avoidLib) {
-        throw new Error("Avoid library should be initialized before using");
+      if (lib.avoidLib) return lib.avoidLib;
+      if (abortReason !== void 0) {
+        throw new Error(`Avoid library aborted: ${abortReason}. Call AvoidLib.load() again to create a new module.`);
       }
-      return this.avoidLib;
+      throw new Error("Avoid library should be initialized before using");
     }
   };
+  async function initialize(wasm) {
+    const avoid = await createModule(initAvoid, wasm, "AvoidLib.load", (reason, aborted) => {
+      if (aborted === lib.avoidLib) markAborted(reason);
+      notifyAbort(lib.onAbort, reason);
+    });
+    if (avoid.abortReason !== void 0) {
+      markAborted(avoid.abortReason);
+      throw abortedWhileLoading("AvoidLib.load", avoid.abortReason);
+    }
+    abortReason = void 0;
+    lib.avoidLib = avoid;
+  }
+  function markAborted(reason) {
+    lib.avoidLib = void 0;
+    abortReason = reason;
+    abortedWasm = currentWasm;
+  }
+  return lib;
 };
 
 // debug-src/index.js

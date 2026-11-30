@@ -1,5 +1,6 @@
-// The loader contract of the published bundle: `AvoidLib.load(wasm?)` and
-// `AvoidLib.getInstance()`. Loading with the default path is covered by every
+// The loader contract of the published bundle: `AvoidLib.load(wasm?)`,
+// `AvoidLib.getInstance()` and `createAvoidLib(options?)`. Aborts are covered
+// by abort-recovery.test.mjs. Loading with the default path is covered by every
 // binding test; the classes and enums the module exposes are covered by
 // surface.test.mjs and enums.test.mjs.
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -38,14 +39,41 @@ describe("AvoidLib", () => {
     expect(() => AvoidLib.getInstance()).toThrow(/initialized before using/);
   });
 
-  it("a second load() keeps the first instance", async () => {
+  // 이전 load()와 같은 인자: 문자열은 값, URL은 href, WebAssembly.Module은 같은 객체.
+  test("load 뒤 같은 wasm이나 인자 없이 다시 부르면 콘솔에 쓰지 않고 같은 module을 쓴다", async ({ wasmModule }) => {
+    const url = new URL("../dist/libavoid.wasm", import.meta.url);
+    const byUrl = await freshAvoidLib();
+    const byModule = await freshAvoidLib();
+    await byUrl.load(url);
+    await byModule.load(wasmModule);
+    const first = byUrl.getInstance();
+    const firstOfModule = byModule.getInstance();
+    const spies = ["log", "info", "warn", "error", "debug"].map((method) => vi.spyOn(console, method));
+    onTestFinished(() => spies.forEach((spy) => spy.mockRestore()));
+
+    await byUrl.load();
+    await byUrl.load(new URL(url.href));
+    await byUrl.load(url.href);
+    await byModule.load(wasmModule);
+
+    expect(byUrl.getInstance()).toBe(first);
+    expect(byModule.getInstance()).toBe(firstOfModule);
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  test("load 중이거나 load 뒤 다른 wasm으로 부르면 reject한다", async ({ wasmModule }) => {
     const AvoidLib = await freshAvoidLib();
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await AvoidLib.load();
+    const loading = AvoidLib.load(wasmModule);
+    await expect(AvoidLib.load(new URL("../dist/libavoid.wasm", import.meta.url))).rejects.toThrow(
+      /createAvoidLib\(\)/,
+    );
+    await loading;
     const first = AvoidLib.getInstance();
-    await AvoidLib.load();
+
+    // 내용이 같아도 다른 WebAssembly.Module 객체는 다른 인자다.
+    const copy = await WebAssembly.compile(await readWasm());
+    await expect(AvoidLib.load(copy)).rejects.toThrow(/createAvoidLib\(\)/);
     expect(AvoidLib.getInstance()).toBe(first);
-    log.mockRestore();
   });
 
   it("load(path) loads the wasm from the given path, not the default", async () => {
@@ -133,8 +161,6 @@ describe("AvoidLib", () => {
   test("동시에 호출한 load()는 module을 한 번만 만든다", async ({ wasmModule }) => {
     const instantiate = vi.spyOn(WebAssembly, "instantiate");
     onTestFinished(() => instantiate.mockRestore());
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    onTestFinished(() => log.mockRestore());
     const AvoidLib = await freshAvoidLib();
     const loadThenGet = () => AvoidLib.load(wasmModule).then(() => AvoidLib.getInstance());
 
@@ -187,6 +213,17 @@ describe("AvoidLib", () => {
     await expect(AvoidLib.load(new Uint8Array(8))).rejects.toThrow(TypeError);
     await expect(AvoidLib.load({ instantiateWasm() {} })).rejects.toThrow(TypeError);
     expect(AvoidLib.avoidLib).toBeUndefined();
+  });
+});
+
+describe("createAvoidLib", () => {
+  it("createAvoidLib()는 잘못된 options를 TypeError로 거부한다", async () => {
+    const { createAvoidLib } = await import(/* @vite-ignore */ DIST_ENTRY.href);
+    await expect(createAvoidLib(42)).rejects.toThrow(TypeError);
+    await expect(createAvoidLib(null)).rejects.toThrow(TypeError);
+    await expect(createAvoidLib([])).rejects.toThrow(TypeError);
+    await expect(createAvoidLib({ onAbort: "log" })).rejects.toThrow(TypeError);
+    await expect(createAvoidLib({ wasm: new Uint8Array(8) })).rejects.toThrow(TypeError);
   });
 });
 

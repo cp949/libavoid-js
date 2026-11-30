@@ -60,6 +60,8 @@ router.delete(); // router와 거기에 추가한 모든 객체를 해제한다
 - `.delete()`가 필요한 것은 router뿐이다. router를 해제하면 추가한 객체도 모두 해제된다.
 - 점, 사각형, 경로는 일반 JavaScript 값이다.
 
+C++ 쪽 assert가 실패하면 wasm module이 abort한다. abort한 module은 다시 쓸 수 없고, 그 module의 router도 모두 잃는다. `AvoidLib.onAbort`에 함수를 두면 abort 이유를 받는다. 그 뒤 `AvoidLib.load()`를 다시 부르면 새 module을 만든다. 인자를 생략하면 abort한 module과 같은 wasm을 쓴다. `createAvoidLib()`는 부를 때마다 독립 module을 만든다. 한 module이 abort해도 다른 module은 계속 쓸 수 있다. 자세한 내용은 [문제 해결](docs/troubleshooting.md#error-program-has-already-aborted)에 있다.
+
 ## 안내 문서
 
 - [Connector 안내](docs/connectors.md): transaction과 callback, connector 끝점, pin, junction

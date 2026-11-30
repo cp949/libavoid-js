@@ -602,27 +602,82 @@ export interface Avoid {
    * @remarks libavoid: `PolygonInterface::offsetBoundingBox`.
    */
   offsetBoundingBox(points: readonly PointLike[], offset: number): Rect;
+  /**
+   * undefined while the module works; the abort message once it aborted.
+   *
+   * A module aborts when the C++ code hits a fatal error, such as a failed
+   * assertion. After that, every call into the module throws
+   * `Error: program has already aborted!`, and its routers and handles are
+   * lost. Create a new module with `AvoidLib.load()` or `createAvoidLib()`.
+   */
+  readonly abortReason: string | undefined;
 }
 
+export interface CreateAvoidLibOptions {
+  /** Same as the argument of AvoidLib.load(). */
+  readonly wasm?: string | URL | WebAssembly.Module;
+  /**
+   * Called once with the abort message when this module aborts. An exception
+   * it throws is reported with `console.error` and not rethrown. Not called if
+   * loading fails; createAvoidLib() rejects instead.
+   */
+  readonly onAbort?: (reason: string) => void;
+}
+
+/**
+ * Creates a new, independent module on every call. Unlike `AvoidLib`, nothing
+ * is cached: each module has its own memory, so an abort of one module leaves
+ * the others usable. Use it for a module with a different `wasm` than
+ * `AvoidLib`, or to isolate routers from each other.
+ *
+ * @throws TypeError if `options` is not an object, `onAbort` is not a
+ *   function, or `wasm` is not a valid argument of AvoidLib.load(). The
+ *   returned promise rejects with it.
+ * @throws Error if loading fails; the returned promise rejects with it.
+ */
+export declare function createAvoidLib(options?: CreateAvoidLibOptions): Promise<Avoid>;
+
 export interface AvoidLibType {
-  /** The module once load() has completed, otherwise undefined. */
+  /**
+   * The module once load() has completed, otherwise undefined. It goes back
+   * to undefined when the module aborts.
+   */
   avoidLib: Avoid | undefined;
   /**
+   * Called once with the abort message when the module of AvoidLib aborts.
+   * An exception it throws is reported with `console.error` and not rethrown.
+   * Not called if load() fails; load() rejects instead.
+   */
+  onAbort: ((reason: string) => void) | undefined;
+  /**
    * Loads and initialises the wasm module. Call once before getInstance().
-   * Calls made while it is loading wait for the same module (their `wasm` is
-   * ignored). If loading fails, load() can be called again.
+   *
+   * Calls made while the module is loading or after it has loaded resolve
+   * with the same module, without loading again, if `wasm` is omitted or
+   * equal to the `wasm` of the first call. Strings are compared by value, a
+   * `URL` by its `href` (also against a string), a `WebAssembly.Module` by
+   * identity.
+   *
+   * If loading fails, load() creates a new module with the `wasm` of this
+   * call. After the module has aborted, load() creates a new module with
+   * `wasm`, or, if `wasm` is omitted, with the `wasm` of the module that
+   * aborted.
    *
    * @param wasm `libavoid.wasm` as a path or URL to fetch, or as an already
    *   compiled `WebAssembly.Module` to only instantiate. Omit it if the file is
    *   served next to the JS bundle or your bundler emits it. A module must be
    *   the `@cp949/libavoid-js/libavoid.wasm` of the same package version.
    * @throws TypeError if `wasm` is none of these.
+   * @throws Error if AvoidLib is loading or has loaded with a different
+   *   `wasm`. Use createAvoidLib() for a second module.
    */
   load(wasm?: string | URL | WebAssembly.Module): Promise<void>;
   /**
    * Returns the loaded module.
    *
-   * @throws Error if load() has not completed.
+   * @throws Error if load() has not completed, or if the module has aborted.
+   *   After an abort the message contains the abort reason; call load()
+   *   again to create a new module.
    */
   getInstance(): Avoid;
 }

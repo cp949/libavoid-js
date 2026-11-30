@@ -6,6 +6,7 @@
 import { describe, expectTypeOf, it } from "vitest";
 import {
   AvoidLib,
+  createAvoidLib,
   type Avoid,
   type Checkpoint,
   type ConnRef,
@@ -30,6 +31,23 @@ describe("libavoid typings", () => {
     expectTypeOf(AvoidLib.load).toBeCallableWith({} as WebAssembly.Module);
     expectTypeOf(AvoidLib.getInstance()).toEqualTypeOf<Avoid>();
     expectTypeOf(AvoidLib.avoidLib).toEqualTypeOf<Avoid | undefined>();
+  });
+
+  it("createAvoidLib()는 독립 module을 돌려주고 abort를 알린다", () => {
+    expectTypeOf(createAvoidLib()).toEqualTypeOf<Promise<Avoid>>();
+    expectTypeOf(createAvoidLib).toBeCallableWith({ wasm: "/assets/libavoid.wasm" });
+    expectTypeOf(createAvoidLib).toBeCallableWith({ wasm: {} as WebAssembly.Module, onAbort: (_reason: string) => {} });
+    // @ts-expect-error onAbort는 함수다.
+    createAvoidLib({ onAbort: "log" });
+    expectTypeOf(Avoid.abortReason).toEqualTypeOf<string | undefined>();
+    // @ts-expect-error abortReason은 읽기 전용이다.
+    Avoid.abortReason = "x";
+    // 대입하면 TypeScript가 좁히므로 대입 전에 확인한다.
+    expectTypeOf(AvoidLib.onAbort).toEqualTypeOf<((reason: string) => void) | undefined>();
+    AvoidLib.onAbort = (reason) => {
+      expectTypeOf(reason).toBeString();
+    };
+    AvoidLib.onAbort = undefined;
   });
 
   it("Point and Rect are classes on the module", () => {
