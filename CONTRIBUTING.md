@@ -3,27 +3,52 @@
 Contributions are very welcome! Feel free to open a pull request, report a bug,
 suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/libavoid-js/issues).
 
+## Repository layout
+
+The repository is a pnpm workspace run with [Turborepo](https://turborepo.com/):
+
+- `packages/libavoid-js`: the library, published as `@cp949/libavoid-js`;
+- `apps/example-browser`, `apps/example-node`: usage examples.
+
+Run the commands below in the repository root. Paths without a prefix in the rest
+of this document are relative to `packages/libavoid-js`.
+
 ## Build
 
 ### Requirements
 
+- pnpm 12 (the exact version is `packageManager` in `package.json`)
+- Node.js (CI uses 22)
 - Git (to clone original libavoid library)
 - Docker (used to run emcc)
 - Python 3.10+ (used for tooling/build automation)
 
+Git, Docker and Python are only needed to regenerate the WebAssembly module.
+Install the dependencies with `pnpm install`.
+
 ### Build commands
 
-1. `npm run full-rebuild`
+1. `pnpm full-rebuild`
 
-    It will generate both release and debug versions of the library.
+    It will generate both release and debug versions of the library. It runs
+    `python tools/generate.py`; without a `python` command, run
+    `python3 tools/generate.py && pnpm build` in `packages/libavoid-js`.
 
-2. If you want only to rebuild JS package without regenerating bindings, you can use the following command: `npm run build`
+2. If you want only to rebuild JS package without regenerating bindings, you can use the following command: `pnpm build`
 
-3. `npm test` runs the tests in Node and Chromium. They run against `dist`, so they rebuild it first.
+3. `pnpm test` runs the tests in Node and Chromium. They run against `dist`, so they rebuild it first. Install the browser once with `pnpm --filter @cp949/libavoid-js exec playwright install chromium`.
 
-4. `npm run leakcheck` checks for memory leaks: it builds an AddressSanitizer variant of the module, runs the scenarios in `tools/leakcheck/scenarios.mjs` through the public API with LeakSanitizer, and checks with forced garbage collection that the JS side releases callbacks and handles. Also runs in CI.
+4. `pnpm leakcheck` checks for memory leaks: it builds an AddressSanitizer variant of the module, runs the scenarios in `tools/leakcheck/scenarios.mjs` through the public API with LeakSanitizer, and checks with forced garbage collection that the JS side releases callbacks and handles. Also runs in CI.
 
-5. `npm run lint` lints with [oxlint](https://oxc.rs/docs/guide/usage/linter) and fails on warnings. `npm run format` formats the JS and TS sources with [oxfmt](https://oxc.rs/docs/guide/usage/formatter), and `npm run format:check` only reports unformatted files. Generated files are excluded in `.oxlintrc.json` and `.oxfmtrc.json`. CI does not run these two checks.
+5. `pnpm lint` lints with [oxlint](https://oxc.rs/docs/guide/usage/linter) and fails on warnings. `pnpm format` formats the JS and TS sources with [oxfmt](https://oxc.rs/docs/guide/usage/formatter), and `pnpm format:check` only reports unformatted files. Generated files are excluded in `.oxlintrc.json` and `.oxfmtrc.json`. `pnpm check-types` type-checks the typings.
+
+6. `pnpm verify` runs lint, the format check, the type check, the tests, the build and the LICENSE check. CI runs it, so lint and format errors fail CI.
+
+7. `pnpm check:package` checks the packed package with publint and attw, and `pnpm check:consume` installs the tarball outside the workspace and routes a connector with it. Both use the current `dist`. `pnpm check:license` checks that the package ships the `LICENSE` of the repository root.
+
+8. `pnpm clean` removes the documentation output and the Turborepo cache. It keeps `dist` and `debug-dist`, which are committed.
+
+Releases are published by hand; see [docs/release.md](packages/libavoid-js/docs/release.md). Record user-visible changes with `pnpm changeset` as described there.
 
 ### libavoid sources and patches
 
@@ -42,27 +67,53 @@ and commit the patch with the regenerated files.
 ### Release and debug versions
 
 - **Release version** of the library is in `dist` directory
-- **Debug version** of the library is in `examples/debug-dist` directory
+- **Debug version** of the library is in `debug-dist` directory. Its sources are in `debug-src`.
 
-A usage example is in `examples` directory. To try it out start http server in this
-directory, just opening index.html in your browser doesn't work unfortunately.
+### Examples
+
+- `pnpm --filter example-browser dev` serves the browser example with
+  [Vite](https://vite.dev/); opening `index.html` directly doesn't work
+  unfortunately. The result is in the browser console.
+- `pnpm --filter example-node start` and `pnpm --filter example-node start:junction`
+  run the Node examples.
+
+The examples import the package by name and use `dist`, so run `pnpm build` after
+changing the library.
 
 ### Debugging
 
-Address to source map is hardcoded in `tools/generate.py` script and is always 'http://localhost:8080' in debug build.
+`debug-src/crash.js` is a scene that runs the debug version; edit it to reproduce
+a problem, then run `pnpm build`.
 
-Also, symlink to adaptagrams should be in `examples` directory to provide libavoid sources for debugger.
+The address of the source map is hardcoded in `tools/generate.py` and is always
+`http://localhost:8080` in the debug build. The debugger asks for
+`/libavoid.wasm.map` and for the libavoid sources under `/adaptagrams`, so in
+`packages/libavoid-js`:
+
+1. Run `pnpm full-rebuild` once if `build/adaptagrams` does not exist.
+2. Create two links (both are ignored by git):
+
+    ```sh
+    ln -s build/adaptagrams adaptagrams
+    ln -s debug-dist/libavoid.wasm.map libavoid.wasm.map
+    ```
+
+3. Serve the directory on port 8080, for example with
+   `python3 -m http.server 8080 --bind 127.0.0.1`, and open
+   <http://localhost:8080/debug-src/crash.html>.
 
 ## Documentation
 
 The documentation site is built with [TypeDoc](https://typedoc.org/) by
-`npm run api-docs` into `api_docs_build` (open `index.html`), and published to
-GitHub Pages by the `Docs` workflow on every push to `master`. It consists of:
+`pnpm api-docs` into `api_docs_build` (open `index.html`). The `Docs` workflow
+builds it and deploys it to GitHub Pages on every push to `master`; the deploy
+step needs GitHub Pages to be enabled for the repository. It consists of:
 
 - `README.md`: the start page;
-- the guides in `docs/*.md`, `docs/migration-0.5.md` and `CHANGELOG.md`, added
-  as pages by the `@document` tags at the top of `typings/libavoid.d.ts`. A new
-  page needs a `title` and `group` in its front matter and a `@document` tag;
+- the guides in `docs/` and `CHANGELOG.md`, added as pages by the `@document`
+  tags at the top of `typings/libavoid.d.ts` (`docs/release.md` is not one of
+  them). A new page needs a `title` and `group` in its front matter and a
+  `@document` tag;
 - the API reference, generated from `typings/libavoid.d.ts`.
 
 Notes for maintainers that should not be published go in `docs/dev/`.

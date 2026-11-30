@@ -19,22 +19,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v6.1.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Install
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Build docs
-        run: npm run api-docs
+        run: pnpm api-docs
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: api_docs_build
+          path: packages/libavoid-js/api_docs_build
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'

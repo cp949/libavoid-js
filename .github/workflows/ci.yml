@@ -29,23 +29,22 @@ jobs:
           python-version: 3.11.6
 
       - name: Build
-        run: |
-          npm install
-          python3.11 ./tools/generate.py
+        working-directory: packages/libavoid-js
+        run: python3.11 ./tools/generate.py
 
       - name: Upload artifact(production bindings)
         uses: actions/upload-artifact@v4
         with:
           name: production-bindings
           path: |
-            src/generated/
+            packages/libavoid-js/src/generated/
 
       - name: Upload artifact(debug bindings)
         uses: actions/upload-artifact@v4
         with:
           name: debug-bindings
           path: |
-            examples/debug-src/generated/
+            packages/libavoid-js/debug-src/generated/
           if-no-files-found: error
 
   Test:
@@ -58,23 +57,83 @@ jobs:
         with:
           submodules: true
 
+      # The pnpm version comes from packageManager in the root package.json.
+      - uses: pnpm/action-setup@v6.1.0
+
+      # pnpm has to be installed first so that `cache: pnpm` finds its store.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
 
       - name: Install
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
+          pnpm install --frozen-lockfile
+          pnpm --filter @cp949/libavoid-js exec playwright install --with-deps chromium
 
       - name: Download the bindings built by the CI job
         uses: actions/download-artifact@v4
         with:
           name: production-bindings
-          path: src/generated
+          path: packages/libavoid-js/src/generated
 
-      - name: Test (node + chromium)
-        run: npm test
+      # lint, format, types, tests (node + chromium), build and LICENSE.
+      - name: Verify
+        run: pnpm verify
+
+      - name: Check the package
+        run: pnpm check:package
+
+  # Installs the packed tarball outside the workspace and uses it on each Node version.
+  consume:
+    name: consume (node ${{ matrix.node }})
+    needs: CI
+    runs-on: ubuntu-24.04
+    strategy:
+      # A failure on one version must not hide the results of the others.
+      fail-fast: false
+      matrix:
+        node: ["22", "24", "26"]
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: pnpm/action-setup@v6.1.0
+
+      # Every matrix entry builds and packs with Node 24.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the bindings built by the CI job
+        uses: actions/download-artifact@v4
+        with:
+          name: production-bindings
+          path: packages/libavoid-js/src/generated
+
+      - name: Build
+        run: pnpm build
+
+      - name: Pack
+        id: pack
+        working-directory: packages/libavoid-js
+        run: |
+          mkdir -p "$RUNNER_TEMP/pack"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/pack"
+          echo "tarball=$(ls "$RUNNER_TEMP"/pack/*.tgz)" >> "$GITHUB_OUTPUT"
+
+      # From here on, the matrix version of node and npm.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Check consumption
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: node packages/libavoid-js/scripts/check-consume.mjs "$TARBALL"
 
   LeakCheck:
     runs-on: ubuntu-24.04
@@ -86,12 +145,15 @@ jobs:
         with:
           python-version: 3.11.6
 
+      - uses: pnpm/action-setup@v6.1.0
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
 
       - name: Install
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Leak check
-        run: npm run leakcheck
+        run: pnpm leakcheck
