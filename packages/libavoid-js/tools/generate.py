@@ -28,9 +28,13 @@ SOURCE_FILES = [
   'router'
 ]
 ADAPTAGRAMS_VERSION = "1.0.9"
+# ADAPTAGRAMS_VERSION 태그가 가리켜야 하는 commit. 태그가 옮겨지면 build를 멈춘다.
+ADAPTAGRAMS_COMMIT = "4e6a54e11b9c5b8c6dc0226b404e29bb21eb20f7"
 ADAPTAGRAMS_REPOSITORY = "https://github.com/Aksem/adaptagrams.git"
 # ADAPTAGRAMS_VERSION에 적용하는 libavoid 수정. 파일 이름 순서로 적용한다.
 PATCHES_DIR = Path(__file__).parent.resolve() / 'patches'
+# 태그만으로는 image 내용이 바뀔 수 있어 manifest list digest로 고정한다.
+EMSDK_IMAGE = "emscripten/emsdk:7.0.0@sha256:6bd7aef93408b10bf7b36642cb7c91119b302f720b9ec2d20439f73cf07fe894"
 
 logging.basicConfig()
 logger = logging.getLogger()
@@ -86,7 +90,7 @@ def compile(generated_sources_dir, dist_dir_name, debug=False, environment: Lite
   --rm \
   -v {str(libavoid_js_dir_path)}:/src -w /src/ \
   -u {os.getuid()}:{os.getgid()} \
-  emscripten/emsdk:7.0.0 \
+  {EMSDK_IMAGE} \
   em++ {args} \
     -lembind \
     -fwasm-exceptions \
@@ -140,7 +144,7 @@ def compile_sanitizer(dist_dir_name='dist_sanitizer'):
   --rm \
   -v {str(libavoid_js_dir_path)}:/src -w /src/ \
   -u {os.getuid()}:{os.getgid()} \
-  emscripten/emsdk:7.0.0 \
+  {EMSDK_IMAGE} \
   em++ -O1 -g -fsanitize=address \
     -lembind \
     -fwasm-exceptions \
@@ -176,7 +180,8 @@ def main():
   os.chdir('build')
 
   # build sources
-  prepare_sources(Path('./adaptagrams'), ADAPTAGRAMS_REPOSITORY, ADAPTAGRAMS_VERSION, PATCHES_DIR)
+  prepare_sources(Path('./adaptagrams'), ADAPTAGRAMS_REPOSITORY, ADAPTAGRAMS_VERSION, ADAPTAGRAMS_COMMIT,
+                  PATCHES_DIR)
 
   if options.sanitizer:
     logger.info('Build sanitizer version')

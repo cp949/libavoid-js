@@ -36,12 +36,13 @@ def _matches(source_dir, patches):
     return unchanged and not untracked
 
 
-def prepare_sources(source_dir, repository, version, patches_dir):
+def prepare_sources(source_dir, repository, version, expected_commit, patches_dir):
   """
   Makes `source_dir` a checkout of tag v`version` with every *.patch of
   `patches_dir` applied in name order. Clones it if missing. An existing
   checkout is used only if it is that tag, either unmodified or already patched
   with exactly these patches; otherwise raises SourcesError and leaves it as is.
+  The tag must point to `expected_commit`, for a new clone as well.
   """
   source_dir = Path(source_dir).resolve()
   patches = sorted(Path(patches_dir).resolve().glob('*.patch'))
@@ -59,6 +60,11 @@ def prepare_sources(source_dir, repository, version, patches_dir):
   tagged = _git(source_dir, 'rev-parse', '--verify', f'refs/tags/{tag}^{{commit}}').stdout.strip()
   if not tagged or head != tagged:
     raise SourcesError(f'{source_dir} is not at {tag}. {remedy}')
+  if head != expected_commit:
+    raise SourcesError(
+      f'{source_dir} is at {head}, expected {expected_commit} for {tag}. {remedy} '
+      f'If it stops again, the tag has moved or the expected commit does not belong to this version.'
+    )
 
   if _matches(source_dir, patches):
     return

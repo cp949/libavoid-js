@@ -62,6 +62,9 @@ name order. It clones the tag if the directory is missing. It stops, without
 changing the directory, if the checkout is another commit or its files differ
 from both the plain tag and the tag with the current patches, e.g. after a patch
 was edited. Delete `build/adaptagrams` and build again in that case.
+`tools/generate.py` also stops, including right after a new clone, if the tag
+does not point to the commit in `ADAPTAGRAMS_COMMIT`, e.g. after the tag was
+moved.
 
 To change libavoid, edit the sources in `build/adaptagrams`, write the
 `git diff` to a patch file in `tools/patches/` (the text above the first
