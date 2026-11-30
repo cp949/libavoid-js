@@ -5,7 +5,7 @@ group: Releases
 
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-01)
 
 ### Changed
 
