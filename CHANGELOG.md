@@ -28,6 +28,8 @@ group: Releases
   `improveHyperedgeRoutesMovingAddingAndDeletingJunctions` now throws. libavoid
   adds and deletes objects itself with it, which the JS objects did not follow;
   some diagrams aborted the module.
+- Concurrent `AvoidLib.load()` calls created two modules. They now share one;
+  the `wasm` argument of the first call is used.
 
 ## 0.5.0 (2026-11-26)
 

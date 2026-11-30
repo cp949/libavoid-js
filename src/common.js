@@ -38,18 +38,29 @@ function moduleArgFor(wasm) {
 }
 
 export const createAvoidLibObj = (initAvoid) => {
+  // 진행 중인 초기화. 그 사이의 load() 호출은 이것을 기다려, module이 하나만 만들어진다.
+  let loading;
+
+  async function initialize(lib, wasm) {
+    const { moduleArg, failed } = moduleArgFor(wasm);
+    const init = initAvoid(moduleArg);
+    const avoidLib = await (failed ? Promise.race([init, failed]) : init);
+    installApi(avoidLib);
+    lib.avoidLib = avoidLib;
+  }
+
   return {
     avoidLib: undefined,
     async load(wasm = undefined) {
-      if (!this.avoidLib) {
-        const { moduleArg, failed } = moduleArgFor(wasm);
-        const init = initAvoid(moduleArg);
-        const avoidLib = await (failed ? Promise.race([init, failed]) : init);
-        installApi(avoidLib);
-        this.avoidLib = avoidLib;
-      } else {
+      if (this.avoidLib) {
         console.log("Avoid library is already initialized");
+        return;
       }
+      // 실패하면 비워서 다시 시도할 수 있게 한다.
+      loading ??= initialize(this, wasm).finally(() => {
+        loading = undefined;
+      });
+      await loading;
     },
 
     getInstance() {

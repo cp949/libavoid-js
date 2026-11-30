@@ -4097,18 +4097,25 @@ function moduleArgFor(wasm) {
   throw new TypeError("AvoidLib.load: wasm must be a path or URL string, a URL or a WebAssembly.Module");
 }
 var createAvoidLibObj = (initAvoid) => {
+  let loading;
+  async function initialize(lib, wasm) {
+    const { moduleArg, failed } = moduleArgFor(wasm);
+    const init = initAvoid(moduleArg);
+    const avoidLib = await (failed ? Promise.race([init, failed]) : init);
+    installApi(avoidLib);
+    lib.avoidLib = avoidLib;
+  }
   return {
     avoidLib: void 0,
     async load(wasm = void 0) {
-      if (!this.avoidLib) {
-        const { moduleArg, failed } = moduleArgFor(wasm);
-        const init = initAvoid(moduleArg);
-        const avoidLib = await (failed ? Promise.race([init, failed]) : init);
-        installApi(avoidLib);
-        this.avoidLib = avoidLib;
-      } else {
+      if (this.avoidLib) {
         console.log("Avoid library is already initialized");
+        return;
       }
+      loading ??= initialize(this, wasm).finally(() => {
+        loading = void 0;
+      });
+      await loading;
     },
     getInstance() {
       if (!this.avoidLib) {

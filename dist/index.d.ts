@@ -630,6 +630,8 @@ export interface AvoidLibType {
   avoidLib: Avoid | undefined;
   /**
    * Loads and initialises the wasm module. Call once before getInstance().
+   * Calls made while it is loading wait for the same module (their `wasm` is
+   * ignored). If loading fails, load() can be called again.
    *
    * @param wasm `libavoid.wasm` as a path or URL to fetch, or as an already
    *   compiled `WebAssembly.Module` to only instantiate. Omit it if the file is
