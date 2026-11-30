@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1
+
+### Patch Changes
+
+- Releases are now published by GitHub Actions with npm trusted publishing and carry
+  a provenance statement. The library code is the same as in 0.6.0.
+
 ## 0.6.0 (2026-12-01)
 
 ### Changed
