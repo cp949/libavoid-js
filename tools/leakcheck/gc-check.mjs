@@ -24,7 +24,9 @@ async function expectCollected(labels, title) {
   }
   const retained = labels.filter((l) => !collected.has(l));
   if (retained.length) failures++;
-  console.log(`${retained.length ? "RETAINED" : "ok      "}  ${title}${retained.length ? `: ${retained.join(", ")}` : ""}`);
+  console.log(
+    `${retained.length ? "RETAINED" : "ok      "}  ${title}${retained.length ? `: ${retained.join(", ")}` : ""}`,
+  );
 }
 
 // Each block runs in its own function so that nothing but the registry refers
@@ -39,13 +41,21 @@ async function expectCollected(labels, title) {
   conn.setCallback(callback);
   router.processTransaction();
   router.delete();
-  for (const [object, label] of [[router, "router"], [shape, "shape"], [pin, "pin"],
-    [junction, "junction"], [conn, "connector"], [callback, "callback"]]) {
+  for (const [object, label] of [
+    [router, "router"],
+    [shape, "shape"],
+    [pin, "pin"],
+    [junction, "junction"],
+    [conn, "connector"],
+    [callback, "callback"],
+  ]) {
     registry.register(object, `delete:${label}`);
   }
 })();
-await expectCollected(["router", "shape", "pin", "junction", "connector", "callback"].map((l) => `delete:${l}`),
-  "router.delete() releases handles and callbacks");
+await expectCollected(
+  ["router", "shape", "pin", "junction", "connector", "callback"].map((l) => `delete:${l}`),
+  "router.delete() releases handles and callbacks",
+);
 
 const router = new Avoid.Router(Avoid.RouterFlag.OrthogonalRouting);
 
@@ -80,8 +90,10 @@ await expectCollected(["replace:callback"], "setCallback() releases the replaced
   }
   router.processTransaction();
 })();
-await expectCollected(Array.from({ length: 200 }, (_, i) => [`churn:shape${i}`, `churn:pin${i}`]).flat(),
-  "deleted shapes and pins are collectable on a long-lived router");
+await expectCollected(
+  Array.from({ length: 200 }, (_, i) => [`churn:shape${i}`, `churn:pin${i}`]).flat(),
+  "deleted shapes and pins are collectable on a long-lived router",
+);
 
 // Added but never processed: must be released by router.delete() even while
 // the (deleted) router object itself is still referenced.

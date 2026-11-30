@@ -40,9 +40,7 @@ describe.each(BUILDS)("$name build: junction이 source인 정렬 connector", (bu
       const { router, junction } = setup(Avoid, newRouter);
       router.addShape({ x: 180, y: 80, width: 40, height: 40 });
       const conns = points.map((point) =>
-        junctionIsSource
-          ? router.addConnector({ junction }, point)
-          : router.addConnector(point, { junction }),
+        junctionIsSource ? router.addConnector({ junction }, point) : router.addConnector(point, { junction }),
       );
       router.processTransaction();
       return conns.map(routeOf);

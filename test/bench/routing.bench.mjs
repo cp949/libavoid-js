@@ -8,9 +8,21 @@ import { BUILDS, loadAvoid } from "../helpers.mjs";
 const SHAPE_SIZE = 120;
 // Top-left corners of the shapes from examples/benchmark2.js.
 const SHAPES = [
-  [0, 680], [320, 1055], [320, 1225.5], [320, 1225], [320, 1565],
-  [320, 1735], [320, 1905], [320, 2075], [640, 1605], [320, 2245],
-  [640, 25], [320, 25], [0, 1900], [960, 2560], [640, 2522.5],
+  [0, 680],
+  [320, 1055],
+  [320, 1225.5],
+  [320, 1225],
+  [320, 1565],
+  [320, 1735],
+  [320, 1905],
+  [320, 2075],
+  [640, 1605],
+  [320, 2245],
+  [640, 25],
+  [320, 25],
+  [0, 1900],
+  [960, 2560],
+  [640, 2522.5],
 ];
 
 /**
@@ -61,10 +73,16 @@ for (const { shapes, connsPerPair, iterations, warmupIterations, timeout } of CA
     await bench(
       `processTransaction (${connectors} connectors)`,
       {
-        beforeEach: () => { router = buildScene(Avoid, shapes, connsPerPair); },
-        afterEach: () => { router.delete(); },
+        beforeEach: () => {
+          router = buildScene(Avoid, shapes, connsPerPair);
+        },
+        afterEach: () => {
+          router.delete();
+        },
       },
-      () => { router.processTransaction(); },
+      () => {
+        router.processTransaction();
+      },
     ).run({ iterations, time: 0, warmupIterations, warmupTime: 0 });
   });
 }

@@ -5,7 +5,11 @@ import { describe, expect } from "vitest";
 import { BUILDS, bindingTest, makeRect, toPoints } from "./helpers.mjs";
 
 const sortPoints = (points) => [...points].sort(([ax, ay], [bx, by]) => ax - bx || ay - by);
-const TRIANGLE = [{ x: 0, y: 0 }, { x: 10, y: 2 }, { x: 4, y: 8 }];
+const TRIANGLE = [
+  { x: 0, y: 0 },
+  { x: 10, y: 2 },
+  { x: 4, y: 8 },
+];
 
 describe.each(BUILDS)("$name build: geometry", (build) => {
   const it = bindingTest(build);
@@ -15,13 +19,23 @@ describe.each(BUILDS)("$name build: geometry", (build) => {
     const shape = router.addShape({ x: 100, y: 100, width: 20, height: 10 });
     const polygon = shape.polygon();
     expect(polygon[0]).toBeInstanceOf(Avoid.Point);
-    expect(toPoints(polygon)).toEqual([[120, 100], [120, 110], [100, 110], [100, 100]]);
+    expect(toPoints(polygon)).toEqual([
+      [120, 100],
+      [120, 110],
+      [100, 110],
+      [100, 100],
+    ]);
     expect(shape.position()).toEqual(new Avoid.Point(110, 105));
   });
 
   it("a negative size spans the same rectangle (libavoid normalises the corners)", ({ newRouter }) => {
     const shape = newRouter().addShape({ x: 30, y: 40, width: -20, height: -35 });
-    expect(sortPoints(toPoints(shape.polygon()))).toEqual([[10, 5], [10, 40], [30, 5], [30, 40]]);
+    expect(sortPoints(toPoints(shape.polygon()))).toEqual([
+      [10, 5],
+      [10, 40],
+      [30, 5],
+      [30, 40],
+    ]);
   });
 
   it("a polygon shape keeps its points in order", ({ Avoid, newRouter }) => {
@@ -55,7 +69,12 @@ describe.each(BUILDS)("$name build: geometry", (build) => {
   it("boundingRectPolygon", ({ Avoid }) => {
     const bbox = Avoid.boundingRectPolygon(TRIANGLE);
     expect(bbox[0]).toBeInstanceOf(Avoid.Point);
-    expect(sortPoints(toPoints(bbox))).toEqual([[0, 0], [0, 8], [10, 0], [10, 8]]);
+    expect(sortPoints(toPoints(bbox))).toEqual([
+      [0, 0],
+      [0, 8],
+      [10, 0],
+      [10, 8],
+    ]);
   });
 
   it("offsetBoundingBox returns a Rect grown by the offset", ({ Avoid }) => {
@@ -68,21 +87,55 @@ describe.each(BUILDS)("$name build: geometry", (build) => {
 
   it.for([
     ["점 1개", [{ x: 1, y: 1 }], /at least 3 points/],
-    ["점 2개", [{ x: 1, y: 1 }, { x: 5, y: 1 }], /at least 3 points/],
-    ["연속 중복점", [{ x: 1, y: 1 }, { x: 1, y: 1 }, { x: 5, y: 5 }], /points 0 and 1 are the same/],
+    [
+      "점 2개",
+      [
+        { x: 1, y: 1 },
+        { x: 5, y: 1 },
+      ],
+      /at least 3 points/,
+    ],
+    [
+      "연속 중복점",
+      [
+        { x: 1, y: 1 },
+        { x: 1, y: 1 },
+        { x: 5, y: 5 },
+      ],
+      /points 0 and 1 are the same/,
+    ],
     [
       "첫 점을 끝에 반복한 닫힌 polygon",
-      [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 0 }],
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 0 },
+      ],
       /points 3 and 0 are the same/,
     ],
-    ["되돌아오는 edge", [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }], /doubles back/],
+    [
+      "되돌아오는 edge",
+      [
+        { x: 0, y: 0 },
+        { x: 5, y: 0 },
+        { x: 10, y: 0 },
+      ],
+      /doubles back/,
+    ],
   ])("offsetPolygon은 %s 입력을 거부한다", ([, points, message], { Avoid }) => {
     expect(() => Avoid.offsetPolygon(points, 2)).toThrow(RangeError);
     expect(() => Avoid.offsetPolygon(points, 2)).toThrow(message);
   });
 
   it("offsetPolygon은 변 위의 중간 점이 있는 polygon에 유한한 좌표를 낸다", ({ Avoid }) => {
-    const points = [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+    const points = [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
 
     const grown = Avoid.offsetPolygon(points, 2);
 
@@ -90,7 +143,12 @@ describe.each(BUILDS)("$name build: geometry", (build) => {
   });
 
   it("offsetPolygon grows a polygon", ({ Avoid }) => {
-    const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+    const square = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ];
     expect(Avoid.offsetPolygon(square, 0)).toEqual(square.map(({ x, y }) => new Avoid.Point(x, y)));
     const grown = Avoid.offsetPolygon(square, 2);
     expect(grown.length).toBeGreaterThanOrEqual(4);

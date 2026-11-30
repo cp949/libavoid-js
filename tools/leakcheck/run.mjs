@@ -29,11 +29,24 @@ function runOnce(args) {
     let stdout = "";
     let stderr = "";
     let timedOut = false;
-    child.stdout.setEncoding("utf8").on("data", (d) => { stdout += d; });
-    child.stderr.setEncoding("utf8").on("data", (d) => { stderr += d; });
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, TIMEOUT_MS);
-    child.on("error", (error) => { clearTimeout(timer); resolve({ status: null, signal: null, stdout, stderr, error, timedOut }); });
-    child.on("close", (status, signal) => { clearTimeout(timer); resolve({ status, signal, stdout, stderr, timedOut }); });
+    child.stdout.setEncoding("utf8").on("data", (d) => {
+      stdout += d;
+    });
+    child.stderr.setEncoding("utf8").on("data", (d) => {
+      stderr += d;
+    });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, TIMEOUT_MS);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      resolve({ status: null, signal: null, stdout, stderr, error, timedOut });
+    });
+    child.on("close", (status, signal) => {
+      clearTimeout(timer);
+      resolve({ status, signal, stdout, stderr, timedOut });
+    });
   });
 }
 
@@ -76,8 +89,10 @@ function failureDetails(result) {
 // invalid access, free, allocation) with its first few frames that are not
 // allocator, embind or libc++ internals, direct leaks first, plus the summary.
 // Without a sanitizer report, the end of stderr.
-const BORING_FRAME = /\bin (malloc|calloc|realloc|free|operator new|operator delete|emscripten::|std::|__cxa_|.*createJsInvoker)/;
-const RECORD_TITLE = /^(Direct|Indirect) leak of|ERROR: (AddressSanitizer|LeakSanitizer)|^(READ|WRITE) of size|^freed by thread|^previously allocated by thread/;
+const BORING_FRAME =
+  /\bin (malloc|calloc|realloc|free|operator new|operator delete|emscripten::|std::|__cxa_|.*createJsInvoker)/;
+const RECORD_TITLE =
+  /^(Direct|Indirect) leak of|ERROR: (AddressSanitizer|LeakSanitizer)|^(READ|WRITE) of size|^freed by thread|^previously allocated by thread/;
 function reportExcerpt(stderr, maxRecords = 10, framesPerRecord = 3) {
   const lines = stderr.split("\n").map((l) => l.trim());
   if (!SANITIZER_REPORT.test(stderr)) return lines.filter(Boolean).slice(-15);
@@ -123,7 +138,11 @@ const retryNote = (r) => (r.retries ? ` (re-run after ${r.retries} Node crash${r
 
 const entries = Object.entries(scenarios);
 const tasks = [
-  ...entries.map(([name]) => () => run([here("./worker.mjs"), name])),
+  ...entries.map(
+    ([name]) =>
+      () =>
+        run([here("./worker.mjs"), name]),
+  ),
   () => run(["--expose-gc", here("./gc-check.mjs")]),
 ];
 const results = await pool(tasks, availableParallelism());
@@ -151,7 +170,13 @@ entries.forEach(([name, scenario], i) => {
 
 console.log("\nJS leaks (forced GC):");
 const gcLines = gc.stdout.trim();
-if (gcLines) console.log(gcLines.split("\n").map((l) => `  ${l}`).join("\n"));
+if (gcLines)
+  console.log(
+    gcLines
+      .split("\n")
+      .map((l) => `  ${l}`)
+      .join("\n"),
+  );
 if (gc.retries) console.log(`  ${retryNote(gc).trim()}`);
 if (gc.status !== 0) {
   failed = true;

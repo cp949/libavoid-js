@@ -64,7 +64,11 @@ describe("libavoid typings", () => {
 
     router.moveShape(shape, 10, 0);
     router.moveShape(shape, { x: 10, y: 0, width: 40, height: 20 });
-    router.moveShape(shape, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }]);
+    router.moveShape(shape, [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+    ]);
     router.deleteConnector(conn);
     shape.delete();
     router.delete();
@@ -80,11 +84,18 @@ describe("libavoid typings", () => {
 
   it("point lists may be readonly", () => {
     const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
-    const tri = [{ x: 0, y: 0 }, { x: 10, y: 2 }, { x: 4, y: 8 }] as const;
+    const tri = [
+      { x: 0, y: 0 },
+      { x: 10, y: 2 },
+      { x: 4, y: 8 },
+    ] as const;
     const shape = router.addShape(tri);
     router.moveShape(shape, tri);
     const conn = router.addConnector({ x: 0, y: 0 }, { x: 1, y: 1 });
-    conn.setRoutingCheckpoints([{ x: 10, y: 10 }, { x: 20, y: 20 }] as const);
+    conn.setRoutingCheckpoints([
+      { x: 10, y: 10 },
+      { x: 20, y: 20 },
+    ] as const);
     Avoid.offsetPolygon(tri, 2);
     Avoid.boundingRectPolygon(tri);
     Avoid.offsetBoundingBox(tri, 5);
@@ -116,7 +127,10 @@ describe("libavoid typings", () => {
     // @ts-expect-error junction에는 pin을 추가할 수 없다.
     () => junction.addPin({ classId: 2 });
     const conn = router.addConnector({ x: 0, y: 0, directions: Avoid.ConnDirFlag.ConnDirUp }, { junction });
-    conn.setRoutingCheckpoints([{ x: 10, y: 10 }, { x: 20, y: 20, arrival: Avoid.ConnDirFlag.ConnDirLeft }]);
+    conn.setRoutingCheckpoints([
+      { x: 10, y: 10 },
+      { x: 20, y: 20, arrival: Avoid.ConnDirFlag.ConnDirLeft },
+    ]);
     expectTypeOf(conn.routingCheckpoints()).toEqualTypeOf<Checkpoint[]>();
     router.moveJunction(junction, { x: 60, y: 60 });
     router.moveJunction(junction, 1, 1);

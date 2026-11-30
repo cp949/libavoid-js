@@ -4,8 +4,8 @@ const { copy } = require("esbuild-plugin-copy");
 
 // .mjs for better node.js support
 const builds = [
-  { entrypoint: 'index', extension: ".js", format: "esm", platform: "browser" },
-  { entrypoint: 'index-node', extension: ".mjs", format: "esm", platform: "node" },
+  { entrypoint: "index", extension: ".js", format: "esm", platform: "browser" },
+  { entrypoint: "index-node", extension: ".mjs", format: "esm", platform: "node" },
 ];
 
 for (const build of builds) {
@@ -38,26 +38,22 @@ for (const build of builds) {
       ],
     })
     .then(() => {
-      fs.copyFile(
-        './typings/libavoid.d.ts',
-        `./dist/${build.entrypoint}.d.ts`,
-        (err) => {
-          if (err) throw err;
-        }
-      );
+      fs.copyFile("./typings/libavoid.d.ts", `./dist/${build.entrypoint}.d.ts`, (err) => {
+        if (err) throw err;
+      });
       fs.copyFile(
         `./dist/${build.entrypoint}${build.extension}`,
         `./examples/dist/${build.entrypoint}${build.extension}`,
         (err) => {
           if (err) throw err;
-        }
+        },
       );
       fs.copyFile(
         `./dist/${build.entrypoint}${build.extension}.map`,
         `./examples/dist/${build.entrypoint}${build.extension}.map`,
         (err) => {
           if (err) throw err;
-        }
+        },
       );
     })
     .catch(() => process.exit(1));
@@ -80,10 +76,7 @@ for (const build of builds) {
         copy({
           resolveFrom: "cwd",
           assets: {
-            from: [
-              "./examples/debug-src/generated/libavoid.wasm",
-              "./examples/debug-src/generated/libavoid.wasm.map",
-            ],
+            from: ["./examples/debug-src/generated/libavoid.wasm", "./examples/debug-src/generated/libavoid.wasm.map"],
             to: ["./examples/debug-dist"],
           },
           watch: true,

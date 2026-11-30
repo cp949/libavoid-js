@@ -16,7 +16,12 @@ describe.each(BUILDS)("$name build: connector callbacks", (build) => {
     expect(callback.mock.calls[0]).toHaveLength(1);
     expect(callback.mock.calls[0][0]).toBe(conn);
     // The route is already up to date inside the callback.
-    expect(routesSeen).toEqual([[[0, 0], [100, 0]]]);
+    expect(routesSeen).toEqual([
+      [
+        [0, 0],
+        [100, 0],
+      ],
+    ]);
   });
 
   it("is called again when a moved shape forces a re-route", ({ newRouter }) => {

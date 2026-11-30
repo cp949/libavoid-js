@@ -13,9 +13,14 @@ function fullScene(Avoid, router) {
   router.setRoutingParameter(RoutingParameter.shapeBufferDistance, 8);
   const shapes = [];
   for (let i = 0; i < 6; i++) {
-    const shape = i % 2
-      ? router.addShape({ x: i * 120, y: (i % 3) * 80, width: 60, height: 40 }, { id: 100 + i })
-      : router.addShape([{ x: i * 120, y: 0 }, { x: i * 120 + 60, y: 10 }, { x: i * 120 + 30, y: 50 }]);
+    const shape =
+      i % 2
+        ? router.addShape({ x: i * 120, y: (i % 3) * 80, width: 60, height: 40 }, { id: 100 + i })
+        : router.addShape([
+            { x: i * 120, y: 0 },
+            { x: i * 120 + 60, y: 10 },
+            { x: i * 120 + 30, y: 50 },
+          ]);
     shape.addPin({ classId: 1, x: 0.5, y: 0, directions: ConnDirFlag.ConnDirUp });
     shape.addPin({ classId: 2, x: 0.5, y: 1, directions: ConnDirFlag.ConnDirDown });
     shapes.push(shape);
@@ -28,7 +33,10 @@ function fullScene(Avoid, router) {
     router.addConnector({ shape: shapes[1], pin: 1 }, { x: 700, y: 300 }),
   ];
   for (const conn of conns) conn.setCallback((c) => c.displayRoute());
-  conns[0].setRoutingCheckpoints([{ x: 200, y: 200 }, { x: 400, y: 200, arrival: ConnDirFlag.ConnDirLeft }]);
+  conns[0].setRoutingCheckpoints([
+    { x: 200, y: 200 },
+    { x: 400, y: 200, arrival: ConnDirFlag.ConnDirLeft },
+  ]);
   conns[1].setRoutingType(ConnType.ConnType_PolyLine);
   return { shapes, junction, conns };
 }
@@ -64,7 +72,11 @@ export const scenarios = {
       readEverything(Avoid, scene);
       router.moveShape(scene.shapes[1], 10, 20);
       router.moveShape(scene.shapes[3], { x: 360, y: 100, width: 70, height: 50 });
-      router.moveShape(scene.shapes[0], [{ x: 0, y: 0 }, { x: 70, y: 10 }, { x: 35, y: 60 }]);
+      router.moveShape(scene.shapes[0], [
+        { x: 0, y: 0 },
+        { x: 70, y: 10 },
+        { x: 35, y: 60 },
+      ]);
       router.moveJunction(scene.junction, { x: 320, y: 260 });
       router.moveJunction(scene.junction, 5, 5);
       scene.conns[3].setDest({ x: 800, y: 50 });
@@ -124,8 +136,7 @@ export const scenarios = {
     run(Avoid) {
       const router = new Avoid.Router(Avoid.RouterFlag.OrthogonalRouting);
       router.setRoutingOption(Avoid.RoutingOption.improveHyperedgeRoutesMovingJunctions, true);
-      const shapes = [0, 1, 2, 3].map((i) =>
-        router.addShape({ x: i * 150, y: (i % 2) * 200, width: 50, height: 50 }));
+      const shapes = [0, 1, 2, 3].map((i) => router.addShape({ x: i * 150, y: (i % 2) * 200, width: 50, height: 50 }));
       const junction = router.addJunction({ x: 200, y: 100 });
       for (const shape of shapes) {
         shape.addPin({ classId: 1, x: 0.5, y: 0.5 });
@@ -178,10 +189,16 @@ export const scenarios = {
       for (let i = 0; i < 100; i++) {
         attempts.forEach(([attempt, expected], index) => {
           let error;
-          try { attempt(); } catch (e) { error = e; }
+          try {
+            attempt();
+          } catch (e) {
+            error = e;
+          }
           if (error?.name !== expected || !/^\w+\.\w+: /.test(error.message)) {
-            throw new Error(`rejectedCalls: attempt #${index} was not rejected by the JS validation`
-              + ` (expected ${expected}, got ${error ? `${error.name}: ${error.message}` : "no error"})`);
+            throw new Error(
+              `rejectedCalls: attempt #${index} was not rejected by the JS validation` +
+                ` (expected ${expected}, got ${error ? `${error.name}: ${error.message}` : "no error"})`,
+            );
           }
         });
       }

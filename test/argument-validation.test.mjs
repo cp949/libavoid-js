@@ -99,9 +99,7 @@ describe.each(BUILDS)("$name build: routing 옵션", (build) => {
     const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
     const option = Avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions;
 
-    expect(() => router.setRoutingOption(option, true)).toThrow(
-      /Router.setRoutingOption: .*not supported/,
-    );
+    expect(() => router.setRoutingOption(option, true)).toThrow(/Router.setRoutingOption: .*not supported/);
     router.setRoutingOption(option, false);
   });
 });

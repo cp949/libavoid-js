@@ -15,13 +15,15 @@ function moduleArgFor(wasm) {
     const path = typeof wasm === "string" ? wasm : wasm.href;
     return {
       moduleArg: {
-        locateFile: (file, prefix) => file.endsWith(".wasm") ? path : prefix + file,
+        locateFile: (file, prefix) => (file.endsWith(".wasm") ? path : prefix + file),
       },
     };
   }
   if (wasm instanceof WebAssembly.Module) {
     let reject;
-    const failed = new Promise((_, rej) => { reject = rej; });
+    const failed = new Promise((_, rej) => {
+      reject = rej;
+    });
     return {
       failed,
       moduleArg: {

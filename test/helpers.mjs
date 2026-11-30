@@ -77,9 +77,7 @@ export function segmentsOf(points) {
 }
 
 export function isOrthogonal(points) {
-  return segmentsOf(points).every(
-    ([[x1, y1], [x2, y2]]) => x1 === x2 || y1 === y2,
-  );
+  return segmentsOf(points).every(([[x1, y1], [x2, y2]]) => x1 === x2 || y1 === y2);
 }
 
 /** A RectLike for addShape/moveShape from two corners, plus its bounds. */

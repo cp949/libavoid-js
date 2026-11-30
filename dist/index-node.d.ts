@@ -71,10 +71,7 @@ export type RoutingOptionEnum = NumberEnum<
 >;
 
 export type ConnTypeValue = EnumValue<"ConnType">;
-export type ConnTypeEnum = NumberEnum<
-  "ConnType",
-  "ConnType_None" | "ConnType_PolyLine" | "ConnType_Orthogonal"
->;
+export type ConnTypeEnum = NumberEnum<"ConnType", "ConnType_None" | "ConnType_PolyLine" | "ConnType_Orthogonal">;
 
 export type ConnDirFlagValue = EnumValue<"ConnDirFlag">;
 export type ConnDirFlagEnum = NumberEnum<
@@ -87,7 +84,6 @@ export type ConnDirFlagEnum = NumberEnum<
  * `Avoid.ConnDirFlag.ConnDirUp | Avoid.ConnDirFlag.ConnDirDown`.
  */
 export type ConnDirFlags = number;
-
 
 // ---------------------------------------------------------------------------
 // Geometry values

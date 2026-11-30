@@ -1,13 +1,6 @@
 // Pure-JS geometry values (src/geometry.js): no wasm needed.
 import { describe, expect, it } from "vitest";
-import {
-  Point,
-  Rect,
-  coordsFromPoints,
-  finite,
-  pointsFromCoords,
-  rectFromBox,
-} from "../src/geometry.js";
+import { Point, Rect, coordsFromPoints, finite, pointsFromCoords, rectFromBox } from "../src/geometry.js";
 
 // structuredClone is what postMessage uses (e.g. routing in a worker).
 const copies = {
@@ -88,7 +81,10 @@ describe("pointsFromCoords", () => {
     const points = pointsFromCoords(new Float64Array([1, 2, 3, 4]));
     expect(points).toHaveLength(2);
     expect(points[0]).toBeInstanceOf(Point);
-    expect(points.map((p) => [p.x, p.y])).toEqual([[1, 2], [3, 4]]);
+    expect(points.map((p) => [p.x, p.y])).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
   });
 
   it("returns [] for no coordinates", () => {
@@ -99,8 +95,12 @@ describe("pointsFromCoords", () => {
 describe("coordsFromPoints", () => {
   it("packs any PointLike: plain objects, Points, getters, extra fields", () => {
     class GetterPoint {
-      get x() { return 5; }
-      get y() { return 6; }
+      get x() {
+        return 5;
+      }
+      get y() {
+        return 6;
+      }
     }
     const points = [{ x: 1, y: 2 }, new Point(3, 4), new GetterPoint(), { x: 7, y: 8, width: 9 }];
     expect(coordsFromPoints(points, "test")).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);

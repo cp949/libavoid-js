@@ -48,9 +48,17 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       ["no pin", undefined, /ShapeRef\.addPin: pin must be an object/],
       ["a missing classId", { x: 0, y: 0 }, /pin\.classId must be an integer from 1/],
       ["a missing y", { classId: 1, x: 0 }, /pin\.y must be a finite number/],
-      ["a non-boolean proportional", { classId: 1, x: 0, y: 0, proportional: 1 }, /pin\.proportional must be a boolean/],
+      [
+        "a non-boolean proportional",
+        { classId: 1, x: 0, y: 0, proportional: 1 },
+        /pin\.proportional must be a boolean/,
+      ],
       ["negative directions", { classId: 1, x: 0, y: 0, directions: -1 }, /pin\.directions must be an integer/],
-      ["CONNECTIONPIN_UNSET (INT_MAX) as classId", { classId: MAX_PIN_CLASS_ID + 1, x: 0, y: 0 }, /pin\.classId must be an integer from 1 to 2147483646/],
+      [
+        "CONNECTIONPIN_UNSET (INT_MAX) as classId",
+        { classId: MAX_PIN_CLASS_ID + 1, x: 0, y: 0 },
+        /pin\.classId must be an integer from 1 to 2147483646/,
+      ],
     ])("rejects %s", ([, pin, message], { newRouter }) => {
       const router = newRouter();
       const shape = router.addShape(makeRect(0, 0, 10, 10).rect);
@@ -81,7 +89,9 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       const shape = router.addShape(makeRect(0, 0, 10, 10).rect);
       const pin = shape.addPin({ classId: 1, x: 0, y: 0 });
       expect(() => pin.setConnectionCost(-1)).toThrow(RangeError);
-      expect(() => pin.setConnectionCost(-1)).toThrow(/ShapeConnectionPin\.setConnectionCost: cost must be >= 0, got -1/);
+      expect(() => pin.setConnectionCost(-1)).toThrow(
+        /ShapeConnectionPin\.setConnectionCost: cost must be >= 0, got -1/,
+      );
       expect(() => pin.setConnectionCost(NaN)).toThrow(TypeError);
       expect(() => pin.setConnectionCost(undefined)).toThrow(/cost must be a finite number/);
       pin.setConnectionCost(0);
@@ -123,7 +133,10 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       pin.delete();
       expect(pin.isDeleted()).toBe(true);
       router.processTransaction();
-      expect(routeOf(conn)).not.toEqual([[40, 30], [200, 30]]);
+      expect(routeOf(conn)).not.toEqual([
+        [40, 30],
+        [200, 30],
+      ]);
     });
 
     it.for([
@@ -133,22 +146,32 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       const router = newRouter();
       const { pin, conn } = pinScene(router);
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[40, 30], [200, 30]]);
+      expect(routeOf(conn)).toEqual([
+        [40, 30],
+        [200, 30],
+      ]);
 
       remove(pin);
       expect(pin.isDeleted()).toBe(true);
       router.processTransaction();
-      expect(routeOf(conn)).not.toEqual([[40, 30], [200, 30]]);
+      expect(routeOf(conn)).not.toEqual([
+        [40, 30],
+        [200, 30],
+      ]);
     });
 
     it("deleting twice throws instead of freeing twice", ({ newRouter }) => {
-      const pin = newRouter().addShape(makeRect(0, 0, 10, 20).rect).addPin({ classId: 1, x: 0.5, y: 0.5 });
+      const pin = newRouter()
+        .addShape(makeRect(0, 0, 10, 20).rect)
+        .addPin({ classId: 1, x: 0.5, y: 0.5 });
       pin.delete();
       expect(() => pin.delete()).toThrow(/ShapeConnectionPin\.delete: the object was already deleted/);
     });
 
     it("methods of a deleted pin throw instead of touching freed memory", ({ newRouter }) => {
-      const pin = newRouter().addShape(makeRect(0, 0, 10, 20).rect).addPin({ classId: 1, x: 0.5, y: 0.5 });
+      const pin = newRouter()
+        .addShape(makeRect(0, 0, 10, 20).rect)
+        .addPin({ classId: 1, x: 0.5, y: 0.5 });
       pin.delete();
       expect(() => pin.position()).toThrow(/ShapeConnectionPin\.position: the object was already deleted/);
     });
@@ -156,7 +179,9 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
 
   describe("ShapeConnectionPin.clone", () => {
     it("throws, the shape owns the pin", ({ newRouter }) => {
-      const pin = newRouter().addShape(makeRect(0, 0, 10, 20).rect).addPin({ classId: 1, x: 0.5, y: 0.5 });
+      const pin = newRouter()
+        .addShape(makeRect(0, 0, 10, 20).rect)
+        .addPin({ classId: 1, x: 0.5, y: 0.5 });
       expect(() => pin.clone()).toThrow(/ShapeConnectionPin\.clone: not supported/);
     });
   });
@@ -324,7 +349,11 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       const conn = router.addConnector({ x: 0, y: 0 }, { x: 100, y: 0 });
       conn.setRoutingCheckpoints([{ x: 50, y: 30 }]);
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[0, 0], [50, 30], [100, 0]]);
+      expect(routeOf(conn)).toEqual([
+        [0, 0],
+        [50, 30],
+        [100, 0],
+      ]);
     });
 
     it("round-trip: coordinates, arrival and departure, in order", ({ Avoid, newRouter }) => {

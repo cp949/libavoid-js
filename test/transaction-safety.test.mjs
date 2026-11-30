@@ -4,10 +4,7 @@ import { describe, expect, onTestFinished, vi } from "vitest";
 import { BUILDS, bindingTest } from "./helpers.mjs";
 
 function twoConnectors(router) {
-  return [
-    router.addConnector({ x: 0, y: 0 }, { x: 90, y: 9 }),
-    router.addConnector({ x: 0, y: 20 }, { x: 90, y: 29 }),
-  ];
+  return [router.addConnector({ x: 0, y: 0 }, { x: 90, y: 9 }), router.addConnector({ x: 0, y: 20 }, { x: 90, y: 29 })];
 }
 
 describe.each(BUILDS)("$name build: 콜백의 예외", (build) => {
@@ -85,7 +82,8 @@ describe.each(BUILDS)("$name build: 콜백 안의 삭제와 추가", (build) => 
       conn.setCallback(() => {
         called.push(i);
         conns[1 - i].delete();
-      }));
+      }),
+    );
 
     router.processTransaction();
 

@@ -8,7 +8,13 @@
 // a removed handle throws instead of touching freed memory.
 import { describe, expect } from "vitest";
 import {
-  BUILDS, INVALID_ADD_OPTIONS, MAX_PIN_CLASS_ID, bindingTest, isOrthogonal, makeRect, routeOf,
+  BUILDS,
+  INVALID_ADD_OPTIONS,
+  MAX_PIN_CLASS_ID,
+  bindingTest,
+  isOrthogonal,
+  makeRect,
+  routeOf,
 } from "./helpers.mjs";
 
 describe.each(BUILDS)("$name build: routing", (build) => {
@@ -78,9 +84,20 @@ describe.each(BUILDS)("$name build: routing", (build) => {
     });
 
     it.for([
-      ["a missing height", { x: 0, y: 0, width: 1 }, /Router\.addShape: shape\.height must be a finite number, got undefined/],
+      [
+        "a missing height",
+        { x: 0, y: 0, width: 1 },
+        /Router\.addShape: shape\.height must be a finite number, got undefined/,
+      ],
       ["Infinity", { x: 0, y: 0, width: Infinity, height: 1 }, /shape\.width must be a finite number, got Infinity/],
-      ["a 2-point polygon", [{ x: 0, y: 0 }, { x: 1, y: 1 }], /expected at least 3 points, got 2/],
+      [
+        "a 2-point polygon",
+        [
+          { x: 0, y: 0 },
+          { x: 1, y: 1 },
+        ],
+        /expected at least 3 points, got 2/,
+      ],
       ["a polygon with a bad point", [{ x: 0, y: 0 }, { x: 1, y: 1 }, null], /point 2 must be an object/],
       ["a string", "rect", /shape must be an object, got "rect"/],
     ])("rejects %s as the shape", ([, shape, message], { newRouter }) => {
@@ -110,7 +127,12 @@ describe.each(BUILDS)("$name build: routing", (build) => {
     it("a polygon replaces the shape's points in order", ({ Avoid, newRouter }) => {
       const router = newRouter();
       const shape = router.addShape(makeRect(40, 90, 60, 110).rect);
-      const points = [{ x: 40, y: -10 }, { x: 70, y: -10 }, { x: 70, y: 15 }, { x: 40, y: 15 }];
+      const points = [
+        { x: 40, y: -10 },
+        { x: 70, y: -10 },
+        { x: 70, y: 15 },
+        { x: 40, y: 15 },
+      ];
 
       router.moveShape(shape, points);
       router.processTransaction();
@@ -122,16 +144,31 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       const shape = router.addShape(makeRect(40, -10, 60, 10).rect);
       const conn = router.addConnector({ x: 0, y: 0 }, { x: 100, y: 0 });
       router.processTransaction();
-      expect(routeOf(conn)).not.toEqual([[0, 0], [100, 0]]);
+      expect(routeOf(conn)).not.toEqual([
+        [0, 0],
+        [100, 0],
+      ]);
 
       router.moveShape(shape, 7, 100);
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[0, 0], [100, 0]]);
+      expect(routeOf(conn)).toEqual([
+        [0, 0],
+        [100, 0],
+      ]);
     });
 
     it.for([
       ["a delta without dy", [5], /Router\.moveShape: dy must be a finite number, got undefined/],
-      ["a polygon of 2 points", [[{ x: 0, y: 0 }, { x: 1, y: 1 }]], /expected at least 3 points, got 2/],
+      [
+        "a polygon of 2 points",
+        [
+          [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+        ],
+        /expected at least 3 points, got 2/,
+      ],
       ["a point instead of a rect", [{ x: 1, y: 2 }], /rect\.width must be a finite number, got undefined/],
       ["nothing", [], /rect must be an object, got undefined/],
     ])("rejects %s", ([, args, message], { newRouter }) => {
@@ -155,14 +192,24 @@ describe.each(BUILDS)("$name build: routing", (build) => {
 
     it("rejects a shape of another router", ({ newRouter }) => {
       const shape = newRouter().addShape(makeRect(0, 0, 10, 20).rect);
-      expect(() => newRouter().moveShape(shape, 1, 2)).toThrow(/Router\.moveShape: shape belongs to a different Router/);
+      expect(() => newRouter().moveShape(shape, 1, 2)).toThrow(
+        /Router\.moveShape: shape belongs to a different Router/,
+      );
     });
 
     it("keeps the shape's number of points (libavoid would abort)", ({ newRouter }) => {
       const router = newRouter();
       const rect = router.addShape(makeRect(0, 0, 10, 10).rect);
-      const triangle = router.addShape([{ x: 50, y: 0 }, { x: 60, y: 0 }, { x: 55, y: 10 }]);
-      const tri2 = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 2, y: 4 }];
+      const triangle = router.addShape([
+        { x: 50, y: 0 },
+        { x: 60, y: 0 },
+        { x: 55, y: 10 },
+      ]);
+      const tri2 = [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 2, y: 4 },
+      ];
       expect(() => router.moveShape(rect, tri2)).toThrow(
         /Router\.moveShape: a shape keeps its number of points \(libavoid\); this shape has 4, got 3/,
       );
@@ -184,12 +231,18 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       const shape = router.addShape(makeRect(40, -10, 60, 10).rect);
       const conn = router.addConnector({ x: 0, y: 0 }, { x: 100, y: 0 });
       router.processTransaction();
-      expect(routeOf(conn)).not.toEqual([[0, 0], [100, 0]]);
+      expect(routeOf(conn)).not.toEqual([
+        [0, 0],
+        [100, 0],
+      ]);
 
       remove(router, shape);
       expect(shape.isDeleted()).toBe(true);
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[0, 0], [100, 0]]);
+      expect(routeOf(conn)).toEqual([
+        [0, 0],
+        [100, 0],
+      ]);
     });
 
     // libavoid aborts the module when a shape is deleted in the transaction
@@ -232,7 +285,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       expect(conn.isDeleted()).toBe(false);
       conn.setSource({ x: 5, y: 7 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[5, 7], [220, 30]]);
+      expect(routeOf(conn)).toEqual([
+        [5, 7],
+        [220, 30],
+      ]);
     });
 
     it("deleting twice throws instead of freeing twice", ({ newRouter }) => {
@@ -272,7 +328,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       const router = newRouter();
       const conn = router.addConnector({ x: 0, y: 0 }, { x: 100, y: 50 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[0, 0], [100, 50]]);
+      expect(routeOf(conn)).toEqual([
+        [0, 0],
+        [100, 50],
+      ]);
     });
 
     it("a {shape, pin} end attaches to the shape's pin", ({ newRouter }) => {
@@ -281,7 +340,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       shape.addPin({ classId: 4, x: 1, y: 0.5 });
       const conn = router.addConnector({ shape, pin: 4 }, { x: 100, y: 10 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[20, 10], [100, 10]]);
+      expect(routeOf(conn)).toEqual([
+        [20, 10],
+        [100, 10],
+      ]);
     });
 
     it("a {junction} end attaches to the junction", ({ newRouter }) => {
@@ -289,7 +351,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       const junction = router.addJunction({ x: 100, y: 10 });
       const conn = router.addConnector({ x: 0, y: 10 }, { junction });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[0, 10], [100, 10]]);
+      expect(routeOf(conn)).toEqual([
+        [0, 10],
+        [100, 10],
+      ]);
     });
 
     it("{shape, pin} wins over x/y in the same object", ({ newRouter }) => {
@@ -306,10 +371,16 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       const router = newRouter();
       const conn = router.addConnector({ x: 5, y: 6, width: 100, height: 100 }, { x: 50, y: 6 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[5, 6], [50, 6]]);
+      expect(routeOf(conn)).toEqual([
+        [5, 6],
+        [50, 6],
+      ]);
     });
 
-    it("{x, y, directions} ends: the directions are accepted (libavoid's ConnEnd(Point, ConnDirFlags))", ({ Avoid, newRouter }) => {
+    it("{x, y, directions} ends: the directions are accepted (libavoid's ConnEnd(Point, ConnDirFlags))", ({
+      Avoid,
+      newRouter,
+    }) => {
       // In this libavoid version the flags of a free point end do not visibly
       // change the route of a simple scene, so this only checks that they are
       // accepted and routed. Orthogonal routing is where libavoid reads them.
@@ -330,7 +401,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       shape.addPin({ classId: MAX_PIN_CLASS_ID, x: 0.5, y: 0.5 });
       const conn = router.addConnector({ shape, pin: MAX_PIN_CLASS_ID }, { x: 100, y: 5 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[5, 5], [100, 5]]);
+      expect(routeOf(conn)).toEqual([
+        [5, 5],
+        [100, 5],
+      ]);
       expect(() => router.addConnector({ shape, pin: MAX_PIN_CLASS_ID + 1 }, { x: 0, y: 0 })).toThrow(RangeError);
     });
 
@@ -477,7 +551,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       b.setDest({ x: 90, y: 40 });
       router.processTransaction();
       expect(b.hasValidRoute()).toBe(true);
-      expect(routeOf(b)).toEqual([[0, 5], [90, 40]]);
+      expect(routeOf(b)).toEqual([
+        [0, 5],
+        [90, 40],
+      ]);
     });
   });
 
@@ -517,19 +594,26 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       router.processTransaction();
       conn.setSource({ x: 5, y: 15 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[5, 15], [100, 0]]);
+      expect(routeOf(conn)).toEqual([
+        [5, 15],
+        [100, 0],
+      ]);
     });
 
     it("validates the end like addConnector", ({ newRouter }) => {
       const router = newRouter();
       const conn = router.addConnector({ x: 0, y: 0 }, { x: 1, y: 1 });
-      expect(() => conn.setSource({ x: "1", y: 0 })).toThrow(/ConnRef\.setSource: source\.x must be a finite number, got "1"/);
+      expect(() => conn.setSource({ x: "1", y: 0 })).toThrow(
+        /ConnRef\.setSource: source\.x must be a finite number, got "1"/,
+      );
     });
 
     it("rejects a shape of another router", ({ newRouter }) => {
       const shape = newRouter().addShape(makeRect(0, 0, 10, 20).rect);
       const conn = newRouter().addConnector({ x: 0, y: 0 }, { x: 100, y: 30 });
-      expect(() => conn.setSource({ shape, pin: 1 })).toThrow(/ConnRef\.setSource: source\.shape belongs to a different Router/);
+      expect(() => conn.setSource({ shape, pin: 1 })).toThrow(
+        /ConnRef\.setSource: source\.shape belongs to a different Router/,
+      );
     });
   });
 
@@ -540,7 +624,10 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       router.processTransaction();
       conn.setDest({ x: 50, y: 80 });
       router.processTransaction();
-      expect(routeOf(conn)).toEqual([[0, 0], [50, 80]]);
+      expect(routeOf(conn)).toEqual([
+        [0, 0],
+        [50, 80],
+      ]);
     });
 
     it("validates the end like addConnector", ({ newRouter }) => {
@@ -552,7 +639,9 @@ describe.each(BUILDS)("$name build: routing", (build) => {
     it("rejects a junction of another router", ({ newRouter }) => {
       const junction = newRouter().addJunction({ x: 50, y: 70 });
       const conn = newRouter().addConnector({ x: 0, y: 0 }, { x: 100, y: 30 });
-      expect(() => conn.setDest({ junction })).toThrow(/ConnRef\.setDest: destination\.junction belongs to a different Router/);
+      expect(() => conn.setDest({ junction })).toThrow(
+        /ConnRef\.setDest: destination\.junction belongs to a different Router/,
+      );
     });
   });
 
@@ -598,6 +687,9 @@ describe.each(BUILDS)("$name build: routing", (build) => {
     expect(shape.position()).toEqual(new Avoid.Point(10, 23));
     const conn = router.addConnector({ x: 0, y: 100 }, { x: 100, y: 130 });
     router.processTransaction();
-    expect(routeOf(conn)).toEqual([[0, 100], [100, 130]]);
+    expect(routeOf(conn)).toEqual([
+      [0, 100],
+      [100, 130],
+    ]);
   });
 });

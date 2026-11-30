@@ -54,7 +54,9 @@ describe("AvoidLib", () => {
     const missing = await freshAvoidLib();
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(missing.load(await toLoadPath(new URL("./does-not-exist/libavoid.wasm", import.meta.url)))).rejects.toThrow();
+    await expect(
+      missing.load(await toLoadPath(new URL("./does-not-exist/libavoid.wasm", import.meta.url))),
+    ).rejects.toThrow();
     err.mockRestore();
     warn.mockRestore();
 
@@ -94,12 +96,31 @@ describe("AvoidLib", () => {
   test("load(module) rejects, and does not hang, if the module does not fit", async ({ wasmModule }) => {
     // A valid module whose imports are not those of libavoid.wasm: it imports
     // a global `env.zz`, which the glue does not provide.
-    const otherModule = await WebAssembly.compile(new Uint8Array([
-      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic, version
-      0x02, 0x0b, 0x01, // import section, 11 bytes, 1 import
-      0x03, 0x65, 0x6e, 0x76, 0x02, 0x7a, 0x7a, // "env" "zz"
-      0x03, 0x7f, 0x00, // global, i32, immutable
-    ]));
+    const otherModule = await WebAssembly.compile(
+      new Uint8Array([
+        0x00,
+        0x61,
+        0x73,
+        0x6d,
+        0x01,
+        0x00,
+        0x00,
+        0x00, // magic, version
+        0x02,
+        0x0b,
+        0x01, // import section, 11 bytes, 1 import
+        0x03,
+        0x65,
+        0x6e,
+        0x76,
+        0x02,
+        0x7a,
+        0x7a, // "env" "zz"
+        0x03,
+        0x7f,
+        0x00, // global, i32, immutable
+      ]),
+    );
     const AvoidLib = await freshAvoidLib();
     await expect(AvoidLib.load(otherModule)).rejects.toThrow(WebAssembly.LinkError);
     expect(AvoidLib.avoidLib).toBeUndefined();
@@ -128,19 +149,35 @@ describe("AvoidLib", () => {
   test("동시에 호출한 load()가 실패하면 모두 reject하고 다시 시도할 수 있다", async ({ wasmModule }) => {
     const AvoidLib = await freshAvoidLib();
     // glue가 제공하지 않는 `env.zz`를 import하는 module. 초기화가 실패한다.
-    const wrongModule = await WebAssembly.compile(new Uint8Array([
-      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic, version
-      0x02, 0x0b, 0x01, // import section, 11 bytes, 1 import
-      0x03, 0x65, 0x6e, 0x76, 0x02, 0x7a, 0x7a, // "env" "zz"
-      0x03, 0x7f, 0x00, // global, i32, immutable
-    ]));
+    const wrongModule = await WebAssembly.compile(
+      new Uint8Array([
+        0x00,
+        0x61,
+        0x73,
+        0x6d,
+        0x01,
+        0x00,
+        0x00,
+        0x00, // magic, version
+        0x02,
+        0x0b,
+        0x01, // import section, 11 bytes, 1 import
+        0x03,
+        0x65,
+        0x6e,
+        0x76,
+        0x02,
+        0x7a,
+        0x7a, // "env" "zz"
+        0x03,
+        0x7f,
+        0x00, // global, i32, immutable
+      ]),
+    );
 
     const results = await Promise.allSettled([AvoidLib.load(wrongModule), AvoidLib.load(wrongModule)]);
 
-    expect(results.map((result) => result.reason?.constructor)).toEqual([
-      WebAssembly.LinkError,
-      WebAssembly.LinkError,
-    ]);
+    expect(results.map((result) => result.reason?.constructor)).toEqual([WebAssembly.LinkError, WebAssembly.LinkError]);
     await AvoidLib.load(wasmModule);
     expectRoutes(AvoidLib);
   });
@@ -155,9 +192,7 @@ describe("AvoidLib", () => {
 
 async function readWasm() {
   const url = new URL("../dist/libavoid.wasm", import.meta.url);
-  return IS_BROWSER
-    ? (await fetch(url)).arrayBuffer()
-    : (await import("node:fs/promises")).readFile(url);
+  return IS_BROWSER ? (await fetch(url)).arrayBuffer() : (await import("node:fs/promises")).readFile(url);
 }
 
 function expectRoutes(AvoidLib) {

@@ -1,9 +1,9 @@
-import { AvoidLib } from '../dist/index-node.mjs';
+import { AvoidLib } from "../dist/index-node.mjs";
 
 function printRoutes(conns) {
   for (const [name, conn] of conns) {
     const points = conn.displayRoute().map(({ x, y }) => `(${x}, ${y})`);
-    console.log(`  ${name} route:`, points.join(' -> '));
+    console.log(`  ${name} route:`, points.join(" -> "));
   }
 }
 
@@ -34,7 +34,11 @@ function createScenario(Avoid, { fixedJunction = false } = {}) {
   console.log(`  Junction position: (${pos.x}, ${pos.y})`);
   console.log(`  Recommended position: (${rec.x}, ${rec.y})`);
   console.log(`  Position fixed: ${junction.positionFixed()}`);
-  printRoutes([['conn1', conn1], ['conn2', conn2], ['conn3', conn3]]);
+  printRoutes([
+    ["conn1", conn1],
+    ["conn2", conn2],
+    ["conn3", conn3],
+  ]);
 
   // Cleanup: deleting the router frees the shapes, junction and connectors.
   router.delete();

@@ -736,7 +736,9 @@ function installPolygonUtilities(avoid) {
     points.forEach((point, i) => {
       const next = (i + 1) % points.length;
       if (point.x === points[next].x && point.y === points[next].y) {
-        throw new RangeError(`${context}: points ${i} and ${next} are the same, the edge between them has no direction`);
+        throw new RangeError(
+          `${context}: points ${i} and ${next} are the same, the edge between them has no direction`,
+        );
       }
     });
     const result = raw.offsetPolygon(coords, finite(offset, "offset", context));

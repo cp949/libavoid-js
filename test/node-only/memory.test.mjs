@@ -22,7 +22,12 @@ function cycle(Avoid, i) {
   }
   router.processTransaction();
   router.moveShape(shapes[2], { x: 200, y: 20 + (i % 3), width: 50, height: 50 });
-  router.moveShape(shapes[3], [{ x: 300, y: 0 }, { x: 350, y: 0 }, { x: 350, y: 50 }, { x: 300, y: 50 }]);
+  router.moveShape(shapes[3], [
+    { x: 300, y: 0 },
+    { x: 350, y: 0 },
+    { x: 350, y: 50 },
+    { x: 300, y: 50 },
+  ]);
   router.processTransaction();
   for (const conn of conns) {
     conn.displayRoute();
