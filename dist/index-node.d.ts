@@ -602,12 +602,14 @@ export interface Avoid {
   RoutingOption: RoutingOptionEnum;
   RoutingParameter: RoutingParameterEnum;
   /**
-   * Moves every edge of a polygon (≥ 1 point) outwards by `offset`, or
+   * Moves every edge of a polygon (≥ 3 points) outwards by `offset`, or
    * inwards for a negative `offset`. The points must be in clockwise order on
    * screen (y pointing down), like the corners of a rectangle listed
    * top-left, top-right, bottom-right, bottom-left; other orders give
-   * meaningless results.
+   * meaningless results. Do not repeat the first point at the end.
    *
+   * @throws RangeError if there are fewer than 3 points, two consecutive
+   *   points are the same, or an edge doubles back along the previous one.
    * @remarks libavoid: `PolygonInterface::offsetPolygon`.
    */
   offsetPolygon(points: readonly PointLike[], offset: number): Point[];

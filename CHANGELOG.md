@@ -30,6 +30,9 @@ group: Releases
   some diagrams aborted the module.
 - Concurrent `AvoidLib.load()` calls created two modules. They now share one;
   the `wasm` argument of the first call is used.
+- **Breaking:** `offsetPolygon` now needs at least 3 points, and throws for
+  repeated consecutive points (including a repeated first point at the end) and
+  for edges that double back. It returned `NaN` or wrong coordinates for them.
 
 ## 0.5.0 (2026-11-26)
 

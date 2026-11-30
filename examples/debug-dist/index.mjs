@@ -4053,8 +4053,18 @@ function installPolygonUtilities(avoid) {
   };
   avoid.offsetPolygon = (points, offset) => {
     const context = "offsetPolygon";
-    const coords = polygonCoords(points, 1, context);
-    return pointsFromCoords(raw.offsetPolygon(coords, finite(offset, "offset", context)));
+    const coords = polygonCoords(points, 3, context);
+    points.forEach((point, i) => {
+      const next = (i + 1) % points.length;
+      if (point.x === points[next].x && point.y === points[next].y) {
+        throw new RangeError(`${context}: points ${i} and ${next} are the same, the edge between them has no direction`);
+      }
+    });
+    const result = raw.offsetPolygon(coords, finite(offset, "offset", context));
+    if (!result.every(Number.isFinite)) {
+      throw new RangeError(`${context}: cannot offset this polygon, an edge doubles back along the previous one`);
+    }
+    return pointsFromCoords(result);
   };
   avoid.boundingRectPolygon = (points) => {
     return pointsFromCoords(raw.boundingRectPolygon(polygonCoords(points, 1, "boundingRectPolygon")));
