@@ -37,7 +37,9 @@
     "clean": "rm -rf api_docs_build .turbo",
     "check:license": "node scripts/check-license.mjs",
     "check:package": "node scripts/check-package.mjs",
-    "check:consume": "node scripts/check-consume.mjs"
+    "check:consume": "node scripts/check-consume.mjs",
+    "prepublishOnly": "pnpm run build",
+    "publish:npm": "bash scripts/publish-npm.sh"
   },
   "repository": {
     "type": "git",

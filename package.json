@@ -17,9 +17,13 @@
     "api-docs": "pnpm --filter @cp949/libavoid-js api-docs",
     "full-rebuild": "pnpm --filter @cp949/libavoid-js full-rebuild",
     "leakcheck": "pnpm --filter @cp949/libavoid-js leakcheck",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "verify": "pnpm lint && pnpm format:check && pnpm check-types && pnpm test && pnpm build && pnpm check:license"
   },
   "devDependencies": {
+    "@changesets/cli": "3.1.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "turbo": "2.11.13"
