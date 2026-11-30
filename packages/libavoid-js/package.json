@@ -34,7 +34,9 @@
     "build:sanitizer": "python tools/generate.py --sanitizer",
     "leakcheck": "pnpm build:sanitizer && node tools/leakcheck/run.mjs",
     "check-types": "tsc --noEmit",
-    "clean": "rm -rf api_docs_build .turbo"
+    "clean": "rm -rf api_docs_build .turbo",
+    "check:license": "node scripts/check-license.mjs",
+    "check:package": "node scripts/check-package.mjs"
   },
   "repository": {
     "type": "git",
@@ -48,10 +50,12 @@
   },
   "homepage": "https://github.com/cp949/libavoid-js",
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@vitest/browser-playwright": "^5.1.2",
     "esbuild": "^0.28.2",
     "esbuild-plugin-copy": "^2.1.1",
     "playwright": "^1.65.0",
+    "publint": "0.3.25",
     "typedoc": "^0.28.20",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"

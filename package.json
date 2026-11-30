@@ -11,6 +11,8 @@
     "lint:fix": "pnpm lint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "check:license": "pnpm --filter @cp949/libavoid-js check:license",
+    "check:package": "pnpm --filter @cp949/libavoid-js check:package",
     "api-docs": "pnpm --filter @cp949/libavoid-js api-docs",
     "full-rebuild": "pnpm --filter @cp949/libavoid-js full-rebuild",
     "leakcheck": "pnpm --filter @cp949/libavoid-js leakcheck",
