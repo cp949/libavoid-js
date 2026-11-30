@@ -27,7 +27,8 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 | ---- | ---- |
 | 새 소스 주석, 새 테스트 제목 | 한국어 |
 | 새 내부 문서(`docs/agents/`, `docs/design/`, `docs/adr/`) | 한국어 |
-| 사용자 문서: 패키지 `README.md`, `docs/connectors.md`, `docs/troubleshooting.md`, `docs/migration-*.md` | 영어 |
+| `README.md`(루트, 패키지) | 한국어 |
+| 사용자 문서: `docs/connectors.md`, `docs/troubleshooting.md`, `docs/migration-*.md` | 영어 |
 | `typings/libavoid.d.ts`의 주석(배포하는 타입 선언에 포함) | 영어 |
 | `CHANGELOG.md`, `.changeset/*.md` | 영어 |
 | 이미 있는 문서에 절이나 문장 추가 | 그 문서의 언어 |
@@ -57,7 +58,7 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 - 예외:
   - `CHANGELOG.md`, `.changeset/*.md`, `docs/migration-*.md`는 변경 내용을 적는 파일이다.
   - 사용자나 기여자가 갖춰야 하는 최소 버전은 적는다. 예: 패키지 README의 Node 요구 사항.
-  - 패키지 README의 "Source code and license" 절은 source를 받을 위치를 알리는 데 필요한 버전을 적는다.
+  - 패키지 README의 "source와 라이선스" 절은 source를 받을 위치를 알리는 데 필요한 버전을 적는다.
   - upstream libavoid의 버전은 `tools/generate.py`의 `ADAPTAGRAMS_VERSION`을 가리킨다.
 
 ### 사용자 문서 동기화

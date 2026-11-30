@@ -113,6 +113,6 @@ git merge --ff-only dev
 
 - 배포한 버전의 source는 이 저장소의 `v<버전>` 태그다. `embind/`, `tools/generate.py`, `tools/patches/`가 들어 있다.
 - patch를 적용하는 원본은 `Aksem/adaptagrams`의 태그다. 버전은 `tools/generate.py`의 `ADAPTAGRAMS_VERSION`이 정한다.
-- 패키지 README의 "Source code and license" 절이 이 위치를 안내한다. 버전이나 위치가 바뀌면 함께 고친다.
+- 패키지 README의 "source와 라이선스" 절이 이 위치를 안내한다. 버전이나 위치가 바뀌면 함께 고친다.
 
 이 방식이 라이선스 의무를 충족하는지는 법률 판단이며 이 문서는 보증하지 않는다.
