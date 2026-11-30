@@ -145,3 +145,108 @@ describe.each(BUILDS)("$name build: 콜백 안의 삭제와 추가", (build) => 
     expect(router.processTransaction()).toBe(true);
   });
 });
+
+describe.each(BUILDS)("$name build: 처리 전 연결 대상의 삭제", (build) => {
+  const it = bindingTest(build);
+
+  // pin이 있는 shape와 junction을 처리까지 마친 router.
+  function scene(Avoid, router) {
+    const shape = router.addShape({ x: 0, y: 0, width: 40, height: 40 });
+    shape.addPin({ classId: 1, x: 1, y: 0.5 });
+    const junction = router.addJunction({ x: 100, y: 100 });
+    const conn = router.addConnector({ x: 300, y: 10 }, { x: 300, y: 90 });
+    router.processTransaction();
+    return { shape, junction, conn };
+  }
+  const REJECTED = /call processTransaction\(\) before deleting/;
+
+  it("처리 전 연결이 가리키는 shape는 삭제할 수 없다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const { shape } = scene(Avoid, router);
+    router.addConnector({ shape, pin: 1 }, { x: 300, y: 10 });
+
+    expect(() => shape.delete()).toThrow(REJECTED);
+
+    router.processTransaction();
+    shape.delete();
+    expect(router.processTransaction()).toBe(true);
+  });
+
+  it("처리 전 setDest가 가리키는 junction은 삭제할 수 없다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const { junction, conn } = scene(Avoid, router);
+    conn.setDest({ junction });
+
+    expect(() => router.deleteJunction(junction)).toThrow(REJECTED);
+
+    router.processTransaction();
+    junction.delete();
+    expect(router.processTransaction()).toBe(true);
+  });
+
+  it("처리 전에 점으로 다시 바꾼 연결의 이전 대상은 삭제할 수 있다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const { shape, conn } = scene(Avoid, router);
+    conn.setSource({ shape, pin: 1 });
+    conn.setSource({ x: 200, y: 10 });
+
+    shape.delete();
+
+    expect(router.processTransaction()).toBe(true);
+    expect(conn.displayRoute()[0]).toEqual(new Avoid.Point(200, 10));
+  });
+
+  it("처리 전에 connector를 삭제하면 그 대상은 삭제할 수 있다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const { shape } = scene(Avoid, router);
+    router.addConnector({ shape, pin: 1 }, { x: 300, y: 10 }).delete();
+
+    shape.delete();
+
+    expect(router.processTransaction()).toBe(true);
+  });
+
+  it("콜백에서 건 연결의 대상은 다음 처리 전에 삭제할 수 없다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const { junction, conn } = scene(Avoid, router);
+    let attached = false;
+    conn.setCallback((c) => {
+      if (!attached) {
+        attached = true;
+        c.setDest({ junction });
+      }
+    });
+    conn.setDest({ x: 300, y: 200 });
+    router.processTransaction();
+    expect(attached).toBe(true);
+
+    expect(() => junction.delete()).toThrow(REJECTED);
+
+    router.processTransaction();
+    junction.delete();
+    expect(router.processTransaction()).toBe(true);
+  });
+
+  it("콜백에서 연결을 건 connector를 삭제해도 처리가 끝나기 전에는 대상을 삭제할 수 없다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const { junction, conn } = scene(Avoid, router);
+    let rejected;
+    conn.setCallback((c) => {
+      c.setDest({ junction });
+      c.delete();
+      try {
+        junction.delete();
+      } catch (error) {
+        rejected = error.message;
+      }
+      router.processTransaction();
+    });
+    conn.setDest({ x: 300, y: 200 });
+
+    router.processTransaction();
+
+    expect(rejected).toMatch(REJECTED);
+    junction.delete();
+    expect(router.processTransaction()).toBe(true);
+  });
+});

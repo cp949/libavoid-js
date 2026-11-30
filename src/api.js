@@ -257,6 +257,23 @@ function installRouter(avoid, ownership, states) {
     states.of(router).pendingAdds.add(handle);
     return handle;
   };
+  // libavoid는 대기 중인 삭제를 먼저 처리해 객체를 해제한 뒤 connector 끝 변경을
+  // 적용한다. 변경이 그 객체를 가리키면 해제된 메모리를 읽는다.
+  const requireNotPendingTarget = (router, handle, name, context) => {
+    for (const ends of states.of(router).pendingEnds.values()) {
+      if (ends.source === handle || ends.destination === handle) {
+        throw new Error(
+          `${context}: a connector end set in the current transaction uses this ${name}; ` +
+            "call processTransaction() before deleting it",
+        );
+      }
+    }
+  };
+  const deleteRawConnector = (router, state, connector) => {
+    raw.deleteConnector.call(router, connector);
+    // libavoid가 이 connector의 대기 중인 변경도 함께 버린다.
+    state.pendingEnds.delete(connector);
+  };
   // libavoid asserts that moving a shape keeps its number of points
   // (Obstacle::setNewPoly). The count is fixed at creation, so track it here.
   const pointCounts = new WeakMap(); // shape -> number of points
@@ -284,6 +301,7 @@ function installRouter(avoid, ownership, states) {
       const state = states.of(this);
       // raw 호출 전에 비운다. 콜백에서 추가한 객체는 다음 transaction에 속한다.
       state.pendingAdds.clear();
+      state.pendingEnds.clear();
       const frame = { thrown: false, error: undefined };
       state.frames.push(frame);
       let changed;
@@ -327,6 +345,7 @@ function installRouter(avoid, ownership, states) {
       const context = "Router.deleteShape";
       owned(this, shape, ShapeRef, "shape", context);
       requireNotPending(this, shape, "shape", context);
+      requireNotPendingTarget(this, shape, "shape", context);
       raw.deleteShape.call(this, shape);
       ownership.remove(shape);
     },
@@ -351,6 +370,7 @@ function installRouter(avoid, ownership, states) {
       const context = "Router.deleteJunction";
       owned(this, junction, JunctionRef, "junction", context);
       requireNotPending(this, junction, "junction", context);
+      requireNotPendingTarget(this, junction, "junction", context);
       raw.deleteJunction.call(this, junction);
       ownership.remove(junction);
     },
@@ -362,8 +382,9 @@ function installRouter(avoid, ownership, states) {
       const dst = connEndOf(avoid, ownership, this, destination, "destination", context);
       const id = idOption(options, context);
       const conn = ownership.add(this, this._addConnector(id));
-      src(conn, true);
-      dst(conn, false);
+      const state = states.of(this);
+      applyConnEnd(state, conn, src, true);
+      applyConnEnd(state, conn, dst, false);
       return conn;
     },
 
@@ -375,7 +396,7 @@ function installRouter(avoid, ownership, states) {
       if (state.frames.length > 0) {
         state.deferredDeletes.push(connector);
       } else {
-        raw.deleteConnector.call(this, connector);
+        deleteRawConnector(this, state, connector);
       }
       ownership.remove(connector);
     },
@@ -383,7 +404,7 @@ function installRouter(avoid, ownership, states) {
 
   function flushDeferredDeletes(router, state) {
     for (const connector of state.deferredDeletes.splice(0)) {
-      raw.deleteConnector.call(router, connector);
+      deleteRawConnector(router, state, connector);
     }
   }
 
@@ -406,8 +427,9 @@ function installRouter(avoid, ownership, states) {
 }
 
 /**
- * Validates a ConnEndLike and returns a function that applies it to a
- * connector: `(conn, isSource) => void`.
+ * Validates a ConnEndLike and returns the obstacle it attaches to (`target`,
+ * null for a free point) and a function that applies it to a connector:
+ * `apply(conn, isSource)`.
  */
 function connEndOf(avoid, ownership, router, end, name, context) {
   const { ShapeRef, JunctionRef } = avoid;
@@ -422,19 +444,27 @@ function connEndOf(avoid, ownership, router, end, name, context) {
     const shape = requireHandle(end.shape, ShapeRef, ownership, `${name}.shape`, context);
     requireOwnedBy(shape, router, ownership, `${name}.shape`, context);
     const pin = integerIn(end.pin, 1, MAX_PIN_CLASS_ID, `${name}.pin`, context);
-    return (conn, isSource) => conn._setEndPin(isSource, shape, pin);
+    return { target: shape, apply: (conn, isSource) => conn._setEndPin(isSource, shape, pin) };
   }
   if ("junction" in end) {
     const junction = requireHandle(end.junction, JunctionRef, ownership, `${name}.junction`, context);
     requireOwnedBy(junction, router, ownership, `${name}.junction`, context);
-    return (conn, isSource) => conn._setEndJunction(isSource, junction);
+    return { target: junction, apply: (conn, isSource) => conn._setEndJunction(isSource, junction) };
   }
   if ("x" in end || "y" in end) {
     const [x, y] = pointArgs(end, name, context);
     const directions = directionsOf(end.directions, `${name}.directions`, context);
-    return (conn, isSource) => conn._setEndPoint(isSource, x, y, directions);
+    return { target: null, apply: (conn, isSource) => conn._setEndPoint(isSource, x, y, directions) };
   }
   throw new TypeError(`${context}: ${name} must be {x, y}, {shape, pin} or {junction}`);
+}
+
+/** `connEndOf`의 결과를 적용하고, 처리 전까지 연결 대상을 기록한다. */
+function applyConnEnd(state, conn, end, isSource) {
+  end.apply(conn, isSource);
+  let ends = state.pendingEnds.get(conn);
+  if (!ends) state.pendingEnds.set(conn, (ends = { source: null, destination: null }));
+  ends[isSource ? "source" : "destination"] = end.target;
 }
 
 // ---------------------------------------------------------------------------
@@ -524,10 +554,14 @@ function installConnRef(avoid, ownership, states) {
 
   Object.assign(ConnRef.prototype, {
     setSource(end) {
-      connEndOf(avoid, ownership, ownership.ownerOf(this), end, "source", context("setSource"))(this, true);
+      const router = ownership.ownerOf(this);
+      const source = connEndOf(avoid, ownership, router, end, "source", context("setSource"));
+      applyConnEnd(states.of(router), this, source, true);
     },
     setDest(end) {
-      connEndOf(avoid, ownership, ownership.ownerOf(this), end, "destination", context("setDest"))(this, false);
+      const router = ownership.ownerOf(this);
+      const destination = connEndOf(avoid, ownership, router, end, "destination", context("setDest"));
+      applyConnEnd(states.of(router), this, destination, false);
     },
     displayRoute() {
       return pointsFromCoords(this._displayRoute());

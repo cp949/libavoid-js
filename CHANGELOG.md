@@ -16,6 +16,8 @@ group: Releases
   router from a callback throws.
 - A shape or junction added in a connector callback could be deleted before the
   next `processTransaction()`, which aborted the module. It now throws.
+- Deleting a shape or junction that a connector end had been attached to since
+  the last `processTransaction()` aborted the module. It now throws.
 
 ## 0.5.0 (2026-11-26)
 

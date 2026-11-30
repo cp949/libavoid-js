@@ -276,9 +276,11 @@ export interface Router extends Handle {
   /**
    * Removes the shape and its pins at the next processTransaction(). A shape
    * cannot be removed in the transaction that added it: call
-   * processTransaction() first.
+   * processTransaction() first. The same holds for a shape that a connector
+   * end was attached to since the last processTransaction().
    *
-   * @throws Error if the shape was added in the current transaction.
+   * @throws Error if the shape was added in the current transaction, or a
+   *   connector end set in it uses the shape.
    * @remarks libavoid: the restriction comes from libavoid, which asserts
    * (and aborts the module) in that case.
    */
@@ -299,9 +301,11 @@ export interface Router extends Handle {
   moveJunction(junction: JunctionRef, dx: number, dy: number): void;
   /**
    * Removes the junction and its pins at the next processTransaction(). Like
-   * a shape, a junction cannot be removed in the transaction that added it.
+   * a shape, a junction cannot be removed in the transaction that added it or
+   * attached a connector end to it.
    *
-   * @throws Error if the junction was added in the current transaction.
+   * @throws Error if the junction was added in the current transaction, or a
+   *   connector end set in it uses the junction.
    */
   deleteJunction(junction: JunctionRef): void;
 

@@ -12,6 +12,9 @@ export function createRouterStates() {
           (state = {
             // 현재 transaction에서 추가한 shape, junction.
             pendingAdds: new Set(),
+            // 아직 처리되지 않은 connector 끝 변경.
+            // connector -> { source, destination }, 값은 연결 대상(shape, junction) 또는 null.
+            pendingEnds: new Map(),
             // 실행 중인 processTransaction()마다 하나. 콜백이 던진 첫 예외를 담는다.
             frames: [],
             // 처리 중에 삭제를 요청받은 connector. 처리가 끝나면 해제한다.
