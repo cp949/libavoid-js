@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # npm 공개 레지스트리에 수동으로 배포한다.
 # - 인증은 `npm login`으로 저장한 로그인 상태를 쓴다. 이 스크립트는 인증 정보를 다루지 않는다.
-# - 배포 전에 HEAD를 가리키는 v<버전> 태그가 있는지 확인한다.
+# - 배포 전에 HEAD를 가리키는 v<버전> 태그가 있고 작업 트리에 커밋하지 않은 변경이 없는지 확인한다.
 # - 나머지 인자는 `npm publish`에 넘긴다. 2FA 계정은 `--otp <코드>`를 붙인다.
 # - 인자로 whoami를 주면 배포 없이 로그인 상태만 확인한다.
 set -euo pipefail
@@ -21,6 +21,14 @@ if ! tag_commit="$(git rev-parse --verify --quiet "$tag^{commit}")"; then
 fi
 if [ "$tag_commit" != "$(git rev-parse HEAD)" ]; then
   echo "태그 $tag가 HEAD를 가리키지 않는다." >&2
+  exit 1
+fi
+# 커밋하지 않은 변경은 배포에 섞여도 태그의 source에는 없다.
+# 사용자 설정(status.showUntrackedFiles)과 무관하게 추적하지 않는 파일도 센다.
+changes="$(git status --porcelain --untracked-files=normal)"
+if [ -n "$changes" ]; then
+  echo "커밋하지 않은 변경이 있다. 배포 내용이 태그 $tag와 달라질 수 있어 중단한다." >&2
+  echo "$changes" >&2
   exit 1
 fi
 

@@ -74,7 +74,9 @@ pnpm changeset
    git push origin master --follow-tags
    ```
    - **배포보다 먼저 올린다.** 배포한 package의 source를 받을 수 있는 상태가 먼저 되어야 한다("source 제공" 참고).
-7. 배포한다. 스크립트가 `v<버전>` 태그가 HEAD를 가리키는지 먼저 확인한다. 아니면 멈춘다.
+7. 배포한다. 스크립트가 먼저 두 가지를 확인하고, 하나라도 아니면 멈춘다.
+   - `v<버전>` 태그가 HEAD를 가리킨다.
+   - `git status`에 커밋하지 않은 변경이 없다. 추적하지 않는 파일도 포함하며, `.gitignore`에 있는 파일은 제외한다.
    ```sh
    pnpm --filter @cp949/libavoid-js run publish:npm
    ```
