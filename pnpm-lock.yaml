@@ -200,6 +200,10 @@ importers:
       '@cp949/libavoid-js':
         specifier: workspace:*
         version: link:../../packages/libavoid-js
+    devDependencies:
+      vite:
+        specifier: ^8.4.0
+        version: 8.4.0(esbuild@0.28.2)(yaml@2.9.1)
 
   apps/example-node:
     dependencies:

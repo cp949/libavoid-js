@@ -1,4 +1,4 @@
-import { AvoidLib } from "../dist/index-node.mjs";
+import { AvoidLib } from "@cp949/libavoid-js";
 
 function printRoutes(conns) {
   for (const [name, conn] of conns) {

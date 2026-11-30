@@ -2,7 +2,13 @@
   "name": "example-browser",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
   "dependencies": {
     "@cp949/libavoid-js": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
   }
 }

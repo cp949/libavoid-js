@@ -1,5 +1,5 @@
 // Benchmark scene recorded from a real diagram (libavoid debug output).
-import { AvoidLib } from "./dist/index.js";
+import { AvoidLib } from "@cp949/libavoid-js";
 
 let Avoid;
 

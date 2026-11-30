@@ -7,3 +7,4 @@ api_docs_build
 .turbo
 *.tsbuildinfo
 packages/libavoid-js/adaptagrams
+packages/libavoid-js/libavoid.wasm.map

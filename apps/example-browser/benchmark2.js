@@ -1,7 +1,4 @@
-// debug web version
-// import { AvoidLib } from './debug-dist/index.mjs';
-// production web version
-import { AvoidLib } from "../dist/index.js";
+import { AvoidLib } from "@cp949/libavoid-js";
 
 async function main() {
   await AvoidLib.load();

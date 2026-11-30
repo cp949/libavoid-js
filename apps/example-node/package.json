@@ -2,6 +2,10 @@
   "name": "example-node",
   "private": true,
   "type": "module",
+  "scripts": {
+    "start": "node main.mjs",
+    "start:junction": "node junction-example.mjs"
+  },
   "dependencies": {
     "@cp949/libavoid-js": "workspace:*"
   }
