@@ -5,6 +5,18 @@ group: Releases
 
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- An error thrown by a connector callback aborted the whole module. It is now
+  rethrown by `processTransaction()`.
+- Deleting a connector or the router from a connector callback could abort the
+  module. A deleted connector's callback is no longer called; deleting the
+  router from a callback throws.
+- A shape or junction added in a connector callback could be deleted before the
+  next `processTransaction()`, which aborted the module. It now throws.
+
 ## 0.5.0 (2026-11-26)
 
 0.5 is a rewrite of the bindings: embind instead of WebIDL, emsdk 7.0.0, and a

@@ -215,6 +215,9 @@ export interface Router extends Handle {
    *
    * @returns False if there was nothing to do: no objects were added, moved
    *   or deleted and no settings were changed since the last call.
+   * @throws The first error a connector callback threw, after all changes were
+   *   applied and the remaining callbacks ran. Further errors are logged with
+   *   `console.error`.
    */
   processTransaction(): boolean;
   /**
@@ -489,6 +492,10 @@ export interface ConnRef extends Handle {
   /**
    * Sets a function called each time processTransaction() re-routes this
    * connector, e.g. to redraw it. Replaces the previous callback.
+   *
+   * A callback may delete connectors, including its own: a deleted connector's
+   * callback is not called any more. Deleting the router from a callback
+   * throws. An error thrown by a callback is rethrown by processTransaction().
    */
   setCallback(callback: ConnRefCallback): void;
   /**

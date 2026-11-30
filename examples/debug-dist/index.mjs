@@ -3425,6 +3425,33 @@ function describe(value) {
   return typeof value;
 }
 
+// src/router-state.js
+function createRouterStates() {
+  const states = /* @__PURE__ */ new WeakMap();
+  return {
+    of(router) {
+      let state = states.get(router);
+      if (!state) {
+        states.set(
+          router,
+          state = {
+            // 현재 transaction에서 추가한 shape, junction.
+            pendingAdds: /* @__PURE__ */ new Set(),
+            // 실행 중인 processTransaction()마다 하나. 콜백이 던진 첫 예외를 담는다.
+            frames: [],
+            // 처리 중에 삭제를 요청받은 connector. 처리가 끝나면 해제한다.
+            deferredDeletes: []
+          }
+        );
+      }
+      return state;
+    },
+    drop(router) {
+      states.delete(router);
+    }
+  };
+}
+
 // src/api.js
 var CONN_DIR_ALL = 15;
 var MAX_UINT32 = 4294967295;
@@ -3440,9 +3467,10 @@ function installApi(avoid) {
   avoid.Rect = Rect;
   installEnumArgumentChecks(avoid);
   const ownership = createOwnership();
-  installRouter(avoid, ownership);
+  const states = createRouterStates();
+  installRouter(avoid, ownership, states);
   installObstacles(avoid, ownership);
-  installConnRef(avoid, ownership);
+  installConnRef(avoid, ownership, states);
   installPin(avoid, ownership);
   installPolygonUtilities(avoid);
   for (const name of ["Obstacle", "ShapeRef", "JunctionRef", "ConnRef", "ShapeConnectionPin"]) {
@@ -3595,7 +3623,7 @@ function installEnumArgumentChecks(avoid) {
     return setRoutingParameter.call(this, parameter, value);
   };
 }
-function installRouter(avoid, ownership) {
+function installRouter(avoid, ownership, states) {
   const { Router, ShapeRef, JunctionRef, ConnRef } = avoid;
   const proto = Router.prototype;
   const raw = {
@@ -3610,11 +3638,8 @@ function installRouter(avoid, ownership) {
     requireOwnedBy(handle, router, ownership, name, context);
     return handle;
   };
-  const pendingAdds = /* @__PURE__ */ new WeakMap();
   const markPending = (router, handle) => {
-    let pending = pendingAdds.get(router);
-    if (!pending) pendingAdds.set(router, pending = /* @__PURE__ */ new Set());
-    pending.add(handle);
+    states.of(router).pendingAdds.add(handle);
     return handle;
   };
   const pointCounts = /* @__PURE__ */ new WeakMap();
@@ -3627,7 +3652,7 @@ function installRouter(avoid, ownership) {
     }
   };
   const requireNotPending = (router, handle, name, context) => {
-    if (pendingAdds.get(router)?.has(handle)) {
+    if (states.of(router).pendingAdds.has(handle)) {
       throw new Error(
         `${context}: the ${name} was added in the current transaction; call processTransaction() before deleting it`
       );
@@ -3635,8 +3660,18 @@ function installRouter(avoid, ownership) {
   };
   Object.assign(proto, {
     processTransaction() {
-      const changed = raw.processTransaction.call(this);
-      pendingAdds.delete(this);
+      const state = states.of(this);
+      state.pendingAdds.clear();
+      const frame = { thrown: false, error: void 0 };
+      state.frames.push(frame);
+      let changed;
+      try {
+        changed = raw.processTransaction.call(this);
+      } finally {
+        state.frames.pop();
+      }
+      if (state.frames.length === 0) flushDeferredDeletes(this, state);
+      if (frame.thrown) throw frame.error;
       return changed;
     },
     addShape(shape, options) {
@@ -3700,14 +3735,30 @@ function installRouter(avoid, ownership) {
       return conn;
     },
     deleteConnector(connector) {
-      raw.deleteConnector.call(this, owned(this, connector, ConnRef, "connector", "Router.deleteConnector"));
+      owned(this, connector, ConnRef, "connector", "Router.deleteConnector");
+      const state = states.of(this);
+      if (state.frames.length > 0) {
+        state.deferredDeletes.push(connector);
+      } else {
+        raw.deleteConnector.call(this, connector);
+      }
       ownership.remove(connector);
     }
   });
+  function flushDeferredDeletes(router, state) {
+    for (const connector of state.deferredDeletes.splice(0)) {
+      raw.deleteConnector.call(router, connector);
+    }
+  }
   function deleteRouter() {
     if (!this.isDeleted()) {
+      if (states.of(this).frames.length > 0) {
+        throw new Error(
+          "Router.delete: cannot delete the router while processTransaction() is running, e.g. from a connector callback"
+        );
+      }
       ownership.remove(this);
-      pendingAdds.delete(this);
+      states.drop(this);
     }
     raw.delete.call(this);
   }
@@ -3809,7 +3860,7 @@ function installRouterOwnedDelete(Cls, routerMethod, ownership) {
     clone: notCloneable(className)
   });
 }
-function installConnRef(avoid, ownership) {
+function installConnRef(avoid, ownership, states) {
   const { ConnRef } = avoid;
   const context = (method) => `ConnRef.${method}`;
   Object.assign(ConnRef.prototype, {
@@ -3853,10 +3904,27 @@ function installConnRef(avoid, ownership) {
       if (typeof callback !== "function") {
         throw new TypeError(`${context("setCallback")}: callback must be a function, got ${describeValue(callback)}`);
       }
-      this._setCallback(() => callback(this));
+      const router = ownership.ownerOf(this);
+      this._setCallback(() => {
+        if (ownership.isRemoved(this)) return;
+        try {
+          callback(this);
+        } catch (error) {
+          keepCallbackError(states.of(router), error);
+        }
+      });
     }
   });
   installRouterOwnedDelete(ConnRef, "deleteConnector", ownership);
+}
+function keepCallbackError(state, error) {
+  const frame = state.frames[state.frames.length - 1];
+  if (!frame.thrown) {
+    frame.thrown = true;
+    frame.error = error;
+  } else {
+    console.error("ConnRef callback: another callback already threw in this processTransaction():", error);
+  }
 }
 function installPin(avoid, ownership) {
   const { ShapeConnectionPin } = avoid;

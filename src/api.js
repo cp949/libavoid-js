@@ -14,6 +14,7 @@
 //    touching freed memory.
 // See docs/dev/js-native-api-plan.md.
 import { Point, Rect, coordsFromPoints, finite, pointsFromCoords, rectFromBox } from "./geometry.js";
+import { createRouterStates } from "./router-state.js";
 
 const CONN_DIR_ALL = 15;
 const MAX_UINT32 = 0xffffffff;
@@ -39,9 +40,10 @@ export function installApi(avoid) {
   avoid.Rect = Rect;
   installEnumArgumentChecks(avoid);
   const ownership = createOwnership();
-  installRouter(avoid, ownership);
+  const states = createRouterStates();
+  installRouter(avoid, ownership, states);
   installObstacles(avoid, ownership);
-  installConnRef(avoid, ownership);
+  installConnRef(avoid, ownership, states);
   installPin(avoid, ownership);
   installPolygonUtilities(avoid);
   for (const name of ["Obstacle", "ShapeRef", "JunctionRef", "ConnRef", "ShapeConnectionPin"]) {
@@ -233,7 +235,7 @@ function installEnumArgumentChecks(avoid) {
 // ---------------------------------------------------------------------------
 // Router
 
-function installRouter(avoid, ownership) {
+function installRouter(avoid, ownership, states) {
   const { Router, ShapeRef, JunctionRef, ConnRef } = avoid;
   const proto = Router.prototype;
   const raw = {
@@ -251,11 +253,8 @@ function installRouter(avoid, ownership) {
 
   // libavoid asserts (and the module aborts) when a shape or junction is
   // deleted in the same transaction it was added in. Track those and throw.
-  const pendingAdds = new WeakMap(); // router -> Set of shapes/junctions
   const markPending = (router, handle) => {
-    let pending = pendingAdds.get(router);
-    if (!pending) pendingAdds.set(router, (pending = new Set()));
-    pending.add(handle);
+    states.of(router).pendingAdds.add(handle);
     return handle;
   };
   // libavoid asserts that moving a shape keeps its number of points
@@ -272,7 +271,7 @@ function installRouter(avoid, ownership) {
   };
 
   const requireNotPending = (router, handle, name, context) => {
-    if (pendingAdds.get(router)?.has(handle)) {
+    if (states.of(router).pendingAdds.has(handle)) {
       throw new Error(
         `${context}: the ${name} was added in the current transaction; ` +
           "call processTransaction() before deleting it",
@@ -282,8 +281,19 @@ function installRouter(avoid, ownership) {
 
   Object.assign(proto, {
     processTransaction() {
-      const changed = raw.processTransaction.call(this);
-      pendingAdds.delete(this);
+      const state = states.of(this);
+      // raw 호출 전에 비운다. 콜백에서 추가한 객체는 다음 transaction에 속한다.
+      state.pendingAdds.clear();
+      const frame = { thrown: false, error: undefined };
+      state.frames.push(frame);
+      let changed;
+      try {
+        changed = raw.processTransaction.call(this);
+      } finally {
+        state.frames.pop();
+      }
+      if (state.frames.length === 0) flushDeferredDeletes(this, state);
+      if (frame.thrown) throw frame.error;
       return changed;
     },
 
@@ -358,16 +368,36 @@ function installRouter(avoid, ownership) {
     },
 
     deleteConnector(connector) {
-      raw.deleteConnector.call(this, owned(this, connector, ConnRef, "connector", "Router.deleteConnector"));
+      owned(this, connector, ConnRef, "connector", "Router.deleteConnector");
+      const state = states.of(this);
+      // libavoid는 라우팅 뒤에 connector 목록을 순회하며 콜백을 부른다. 그 사이에
+      // 해제하면 해제된 connector에 접근하므로, 처리가 끝난 뒤에 해제한다.
+      if (state.frames.length > 0) {
+        state.deferredDeletes.push(connector);
+      } else {
+        raw.deleteConnector.call(this, connector);
+      }
       ownership.remove(connector);
     },
   });
 
+  function flushDeferredDeletes(router, state) {
+    for (const connector of state.deferredDeletes.splice(0)) {
+      raw.deleteConnector.call(router, connector);
+    }
+  }
+
   // Deleting the router frees everything it owns, so mark all of it removed.
   function deleteRouter() {
     if (!this.isDeleted()) {
+      if (states.of(this).frames.length > 0) {
+        throw new Error(
+          "Router.delete: cannot delete the router while processTransaction() is running, " +
+            "e.g. from a connector callback",
+        );
+      }
       ownership.remove(this);
-      pendingAdds.delete(this);
+      states.drop(this);
     }
     raw.delete.call(this);
   }
@@ -488,7 +518,7 @@ function installRouterOwnedDelete(Cls, routerMethod, ownership) {
 // ---------------------------------------------------------------------------
 // Connectors
 
-function installConnRef(avoid, ownership) {
+function installConnRef(avoid, ownership, states) {
   const { ConnRef } = avoid;
   const context = (method) => `ConnRef.${method}`;
 
@@ -533,13 +563,35 @@ function installConnRef(avoid, ownership) {
       if (typeof callback !== "function") {
         throw new TypeError(`${context("setCallback")}: callback must be a function, got ${describeValue(callback)}`);
       }
+      const router = ownership.ownerOf(this);
       // C++ calls back without arguments; pass this handle, so the callback
       // gets the same object the user holds (no new handle per call).
-      this._setCallback(() => callback(this));
+      this._setCallback(() => {
+        // 앞선 콜백이 삭제한 connector는 알리지 않는다.
+        if (ownership.isRemoved(this)) return;
+        // 예외가 wasm을 지나가면 module이 abort된다. 보관했다가
+        // processTransaction()이 반환한 뒤 다시 던진다.
+        try {
+          callback(this);
+        } catch (error) {
+          keepCallbackError(states.of(router), error);
+        }
+      });
     },
   });
 
   installRouterOwnedDelete(ConnRef, "deleteConnector", ownership);
+}
+
+/** 가장 안쪽 processTransaction()의 첫 예외를 보관하고, 나머지는 기록만 한다. */
+function keepCallbackError(state, error) {
+  const frame = state.frames[state.frames.length - 1];
+  if (!frame.thrown) {
+    frame.thrown = true;
+    frame.error = error;
+  } else {
+    console.error("ConnRef callback: another callback already threw in this processTransaction():", error);
+  }
 }
 
 // ---------------------------------------------------------------------------

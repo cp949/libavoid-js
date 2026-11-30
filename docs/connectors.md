@@ -24,6 +24,11 @@ router.moveShape(b, 0, 10);
 router.processTransaction(); // one routing pass for both moves
 ```
 
+A callback may delete connectors, including its own; a deleted connector's
+callback is not called any more. Deleting the router from a callback throws.
+If a callback throws, the other callbacks still run and
+`processTransaction()` then throws the first error.
+
 The callback receives the same {@link ConnRef} object it was registered on.
 You can also read {@link ConnRef.displayRoute} directly after
 `processTransaction()`.
