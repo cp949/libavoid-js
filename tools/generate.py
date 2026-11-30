@@ -5,6 +5,7 @@ from pathlib import Path
 from shutil import rmtree, copyfile
 from typing import Literal
 
+from adaptagrams_source import prepare_sources
 from process_utils import execute_command
 
 
@@ -27,6 +28,9 @@ SOURCE_FILES = [
   'router'
 ]
 ADAPTAGRAMS_VERSION = "1.0.9"
+ADAPTAGRAMS_REPOSITORY = "https://github.com/Aksem/adaptagrams.git"
+# ADAPTAGRAMS_VERSION에 적용하는 libavoid 수정. 파일 이름 순서로 적용한다.
+PATCHES_DIR = Path(__file__).parent.resolve() / 'patches'
 
 logging.basicConfig()
 logger = logging.getLogger()
@@ -172,9 +176,7 @@ def main():
   os.chdir('build')
 
   # build sources
-  adaptagrams_sources_path = Path('./adaptagrams')
-  if adaptagrams_sources_path.exists() != True or adaptagrams_sources_path.is_dir() != True:
-    execute_command(f'git clone https://github.com/Aksem/adaptagrams.git -b v{ADAPTAGRAMS_VERSION}', logger)
+  prepare_sources(Path('./adaptagrams'), ADAPTAGRAMS_REPOSITORY, ADAPTAGRAMS_VERSION, PATCHES_DIR)
 
   if options.sanitizer:
     logger.info('Build sanitizer version')

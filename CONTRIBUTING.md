@@ -23,6 +23,20 @@ suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/
 
 4. `npm run leakcheck` checks for memory leaks: it builds an AddressSanitizer variant of the module, runs the scenarios in `tools/leakcheck/scenarios.mjs` through the public API with LeakSanitizer, and checks with forced garbage collection that the JS side releases callbacks and handles. Also runs in CI.
 
+### libavoid sources and patches
+
+`tools/generate.py` compiles `build/adaptagrams`: the adaptagrams tag in
+`ADAPTAGRAMS_VERSION` with the `*.patch` files of `tools/patches/` applied in
+name order. It clones the tag if the directory is missing. It stops, without
+changing the directory, if the checkout is another commit or its files differ
+from both the plain tag and the tag with the current patches, e.g. after a patch
+was edited. Delete `build/adaptagrams` and build again in that case.
+
+To change libavoid, edit the sources in `build/adaptagrams`, write the
+`git diff` to a patch file in `tools/patches/` (the text above the first
+`diff --git` line is its description), then delete `build/adaptagrams`, rebuild
+and commit the patch with the regenerated files.
+
 ### Release and debug versions
 
 - **Release version** of the library is in `dist` directory
