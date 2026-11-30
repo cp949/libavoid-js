@@ -12,7 +12,6 @@
 //    shapes/junctions own their pins. `.delete()` / `Symbol.dispose` remove an
 //    object through its owner, and using a removed object throws instead of
 //    touching freed memory.
-// See docs/dev/js-native-api-plan.md.
 import { Point, Rect, coordsFromPoints, finite, pointsFromCoords, rectFromBox } from "./geometry.js";
 import { createRouterStates } from "./router-state.js";
 
