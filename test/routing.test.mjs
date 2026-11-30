@@ -3,7 +3,7 @@
 // the router.
 //
 // Ownership: a Router owns the shapes, junctions and connectors added to it;
-// shapes and junctions own their pins. `.delete()` (or `using`) on any of them
+// shapes own their pins. `.delete()` (or `using`) on any of them
 // removes it through its owner, and `router.delete()` frees everything. Using
 // a removed handle throws instead of touching freed memory.
 import { describe, expect } from "vitest";
@@ -20,12 +20,11 @@ describe.each(BUILDS)("$name build: routing", (build) => {
       const shape = router.addShape(makeRect(0, 0, 10, 20).rect);
       const shapePin = shape.addPin({ classId: 1, x: 0.5, y: 0.5 });
       const junction = router.addJunction({ x: 50, y: 70 });
-      const junctionPin = junction.addPin({ classId: 1 });
       const conn = router.addConnector({ shape, pin: 1 }, { junction });
       router.processTransaction();
       router.delete();
 
-      for (const handle of [router, shape, shapePin, junction, junctionPin, conn]) {
+      for (const handle of [router, shape, shapePin, junction, conn]) {
         expect(handle.isDeleted()).toBe(true);
       }
     });

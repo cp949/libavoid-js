@@ -5,6 +5,47 @@ group: Releases
 
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- **Breaking:** `JunctionRef.addPin` and the `JunctionPinOptions` type.
+  `{ junction }` connector ends only use the centre pin that libavoid adds to
+  every junction, so a pin added with another class id was never used as an
+  end, although it could change routes. `ShapeRef.addPin` is unchanged.
+
+### Fixed
+
+- With orthogonal routing, a connector with a junction as its source and an end
+  point in line with the junction (same x or y) could abort the module. This
+  is a fix in libavoid itself, applied as a patch
+  (`tools/patches/0001-orthogonal-target-zero-length-edge.patch`). Routes of
+  diagrams that did not abort are not affected.
+- An error thrown by a connector callback aborted the whole module. It is now
+  rethrown by `processTransaction()`.
+- Deleting a connector or the router from a connector callback could abort the
+  module. A deleted connector's callback is no longer called; deleting the
+  router from a callback throws.
+- A shape or junction added in a connector callback could be deleted before the
+  next `processTransaction()`, which aborted the module. It now throws.
+- Deleting a shape or junction that a connector end had been attached to since
+  the last `processTransaction()` aborted the module. It now throws.
+- `new Router(flags)` with no RouterFlag bit aborted the module. `flags` other
+  than 1, 2 or 3 now throw.
+- Reusing the id of another object aborted the module, or, within one
+  transaction, silently created two objects with the same id. It now throws.
+- **Breaking:** `options.id` is limited to 2^31 - 1 (was 2^32 - 1). With the
+  highest id, the next assigned id overflowed to 0.
+- **Breaking:** turning on the routing option
+  `improveHyperedgeRoutesMovingAddingAndDeletingJunctions` now throws. libavoid
+  adds and deletes objects itself with it, which the JS objects did not follow;
+  some diagrams aborted the module.
+- Concurrent `AvoidLib.load()` calls created two modules. They now share one;
+  the `wasm` argument of the first call is used.
+- **Breaking:** `offsetPolygon` now needs at least 3 points, and throws for
+  repeated consecutive points (including a repeated first point at the end) and
+  for edges that double back. It returned `NaN` or wrong coordinates for them.
+
 ## 0.5.0 (2026-11-26)
 
 0.5 is a rewrite of the bindings: embind instead of WebIDL, emsdk 7.0.0, and a

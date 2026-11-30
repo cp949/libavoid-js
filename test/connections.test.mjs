@@ -73,17 +73,6 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       const pin = shape.addPin({ classId: 1, x: 0, y: 0 });
       expect(() => pin.updatePosition({ x: NaN, y: 0 })).toThrow(/ShapeConnectionPin\.updatePosition: position\.x/);
     });
-
-    it("is rejected for a junction's pin (libavoid would abort)", ({ newRouter }) => {
-      const router = newRouter();
-      const junction = router.addJunction({ x: 50, y: 50 });
-      const pin = junction.addPin({ classId: 1 });
-      expect(() => pin.updatePosition({ x: 1, y: 1 })).toThrow(TypeError);
-      expect(() => pin.updatePosition({ x: 1, y: 1 })).toThrow(/not supported for a junction's pin/);
-      const conn = router.addConnector({ junction }, { x: 100, y: 50 });
-      router.processTransaction();
-      expect(routeOf(conn)).toEqual([[50, 50], [100, 50]]);
-    });
   });
 
   describe("ShapeConnectionPin.setConnectionCost", () => {
@@ -268,16 +257,6 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
       expect(junction.isDeleted()).toBe(true);
     });
 
-    it("removes the junction's pins", ({ newRouter }) => {
-      const router = newRouter();
-      const junction = router.addJunction({ x: 5, y: 7 });
-      const pin = junction.addPin({ classId: 1 });
-      router.processTransaction();
-      junction.delete();
-      expect(pin.isDeleted()).toBe(true);
-      expect(() => pin.delete()).toThrow(/ShapeConnectionPin\.delete: the object was already deleted/);
-    });
-
     it("deleting twice throws instead of freeing twice", ({ newRouter }) => {
       const router = newRouter();
       const junction = router.addJunction({ x: 5, y: 7 });
@@ -330,19 +309,12 @@ describe.each(BUILDS)("$name build: pins, junctions, checkpoints", (build) => {
     });
   });
 
-  describe("JunctionRef.addPin", () => {
-    it("the pin sits at the junction with its directions", ({ Avoid, newRouter }) => {
-      const router = newRouter();
-      const junction = router.addJunction({ x: 30, y: 70 });
-      const pin = junction.addPin({ classId: 3, directions: Avoid.ConnDirFlag.ConnDirUp });
-      expect(pin.position()).toEqual(new Avoid.Point(30, 70));
-      expect(pin.directions()).toBe(Avoid.ConnDirFlag.ConnDirUp);
-    });
-
-    it("rejects classId 0", ({ newRouter }) => {
-      const router = newRouter();
-      const junction = router.addJunction({ x: 0, y: 0 });
-      expect(() => junction.addPin({ classId: 0 })).toThrow(/JunctionRef\.addPin: pin\.classId must be an integer from 1/);
+  describe("JunctionRef의 pin", () => {
+    // junction의 pin은 libavoid가 만드는 중앙 pin 하나뿐이고, 추가하는 API는 없다.
+    it("pin을 추가하는 method가 없다", ({ newRouter }) => {
+      const junction = newRouter().addJunction({ x: 30, y: 70 });
+      expect(junction.addPin).toBeUndefined();
+      expect(junction._addPin).toBeUndefined();
     });
   });
 

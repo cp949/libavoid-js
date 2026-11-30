@@ -66,6 +66,29 @@ describe.each(BUILDS)("$name build: geometry", (build) => {
     expect(Avoid.offsetBoundingBox(TRIANGLE, 0)).toEqual(new Avoid.Rect(0, 0, 10, 8));
   });
 
+  it.for([
+    ["점 1개", [{ x: 1, y: 1 }], /at least 3 points/],
+    ["점 2개", [{ x: 1, y: 1 }, { x: 5, y: 1 }], /at least 3 points/],
+    ["연속 중복점", [{ x: 1, y: 1 }, { x: 1, y: 1 }, { x: 5, y: 5 }], /points 0 and 1 are the same/],
+    [
+      "첫 점을 끝에 반복한 닫힌 polygon",
+      [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 0 }],
+      /points 3 and 0 are the same/,
+    ],
+    ["되돌아오는 edge", [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }], /doubles back/],
+  ])("offsetPolygon은 %s 입력을 거부한다", ([, points, message], { Avoid }) => {
+    expect(() => Avoid.offsetPolygon(points, 2)).toThrow(RangeError);
+    expect(() => Avoid.offsetPolygon(points, 2)).toThrow(message);
+  });
+
+  it("offsetPolygon은 변 위의 중간 점이 있는 polygon에 유한한 좌표를 낸다", ({ Avoid }) => {
+    const points = [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+
+    const grown = Avoid.offsetPolygon(points, 2);
+
+    expect(grown.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+  });
+
   it("offsetPolygon grows a polygon", ({ Avoid }) => {
     const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
     expect(Avoid.offsetPolygon(square, 0)).toEqual(square.map(({ x, y }) => new Avoid.Point(x, y)));

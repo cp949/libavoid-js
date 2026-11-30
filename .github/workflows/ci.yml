@@ -45,9 +45,13 @@ jobs:
         with:
           name: debug-bindings
           path: |
-            examples/lib/
+            examples/debug-src/generated/
+          if-no-files-found: error
 
   Test:
+    # Tests the wasm the CI job built from this commit, not the committed one,
+    # so a change to embind/ is tested even if src/generated/ was not updated.
+    needs: CI
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v3
@@ -62,6 +66,12 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+
+      - name: Download the bindings built by the CI job
+        uses: actions/download-artifact@v4
+        with:
+          name: production-bindings
+          path: src/generated
 
       - name: Test (node + chromium)
         run: npm test

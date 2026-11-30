@@ -191,8 +191,11 @@ export interface Handle {
 /** Options of the `add*` methods. */
 export interface AddOptions {
   /**
-   * Id of the new object, returned by its `id()`. Must be unique within the
-   * router. 0 (the default) assigns a new unique id.
+   * Id of the new object, returned by its `id()`: 0 (the default) assigns a
+   * new unique id, otherwise an integer up to 2^31 - 1 that no other shape,
+   * junction or connector of the router uses. A deleted shape or junction
+   * keeps its id until the next processTransaction(). The add* method throws
+   * for an id that is out of range or in use.
    */
   readonly id?: number;
 }
@@ -215,6 +218,9 @@ export interface Router extends Handle {
    *
    * @returns False if there was nothing to do: no objects were added, moved
    *   or deleted and no settings were changed since the last call.
+   * @throws The first error a connector callback threw, after all changes were
+   *   applied and the remaining callbacks ran. Further errors are logged with
+   *   `console.error`.
    */
   processTransaction(): boolean;
   /**
@@ -242,6 +248,10 @@ export interface Router extends Handle {
    * processTransaction().
    *
    * @throws TypeError or RangeError if `option` is not a RoutingOption value.
+   * @throws Error when turning on
+   *   `improveHyperedgeRoutesMovingAddingAndDeletingJunctions`, which is not
+   *   supported: libavoid would add and delete junctions and connectors that
+   *   the JS objects know nothing about.
    * @remarks libavoid: each option, with its default, is documented on
    * libavoid's `RoutingOption` enum.
    */
@@ -273,9 +283,11 @@ export interface Router extends Handle {
   /**
    * Removes the shape and its pins at the next processTransaction(). A shape
    * cannot be removed in the transaction that added it: call
-   * processTransaction() first.
+   * processTransaction() first. The same holds for a shape that a connector
+   * end was attached to since the last processTransaction().
    *
-   * @throws Error if the shape was added in the current transaction.
+   * @throws Error if the shape was added in the current transaction, or a
+   *   connector end set in it uses the shape.
    * @remarks libavoid: the restriction comes from libavoid, which asserts
    * (and aborts the module) in that case.
    */
@@ -296,9 +308,11 @@ export interface Router extends Handle {
   moveJunction(junction: JunctionRef, dx: number, dy: number): void;
   /**
    * Removes the junction and its pins at the next processTransaction(). Like
-   * a shape, a junction cannot be removed in the transaction that added it.
+   * a shape, a junction cannot be removed in the transaction that added it or
+   * attached a connector end to it.
    *
-   * @throws Error if the junction was added in the current transaction.
+   * @throws Error if the junction was added in the current transaction, or a
+   *   connector end set in it uses the junction.
    */
   deleteJunction(junction: JunctionRef): void;
 
@@ -322,6 +336,7 @@ export interface RouterConstructor {
    *   RouterFlag values, e.g.
    *   `Avoid.RouterFlag.PolyLineRouting | Avoid.RouterFlag.OrthogonalRouting`.
    *   Each connector is routed with one of them (`ConnRef.setRoutingType`).
+   * @throws RangeError unless `flags` is 1, 2 or 3 (at least one RouterFlag).
    */
   new (flags: number): Router;
   readonly prototype: Router;
@@ -379,28 +394,13 @@ export interface ShapeRef extends Obstacle {
   addPin(pin: ShapePinOptions): ShapeConnectionPin;
 }
 
-/** Options of `JunctionRef.addPin`. */
-export interface JunctionPinOptions {
-  /** Pin class id (≥ 1). */
-  readonly classId: number;
-  /** Directions connectors may leave in. Default ConnDirAll. */
-  readonly directions?: ConnDirFlags;
-}
-
 /** A point where several connectors meet. Created by `router.addJunction`. */
 export interface JunctionRef extends Obstacle {
-  /** Adds a connection pin at the junction's position, deleted with the junction. */
-  addPin(pin: JunctionPinOptions): ShapeConnectionPin;
   /**
    * Sets whether the junction's position is fixed. If it is not (the
    * default), the router may suggest a better position while improving
    * hyperedge routes; see recommendedPosition(). Takes effect at the next
    * processTransaction().
-   *
-   * @remarks libavoid: ignored for hyperedge improvement when the
-   * `improveHyperedgeRoutesMovingAddingAndDeletingJunctions` option is on and
-   * keeping the junction would give a confusing topology (e.g. two overlapping
-   * junctions joined by a zero-length connector).
    */
   setPositionFixed(fixed: boolean): void;
   /** Whether the junction's position is fixed; see setPositionFixed(). */
@@ -489,6 +489,10 @@ export interface ConnRef extends Handle {
   /**
    * Sets a function called each time processTransaction() re-routes this
    * connector, e.g. to redraw it. Replaces the previous callback.
+   *
+   * A callback may delete connectors, including its own: a deleted connector's
+   * callback is not called any more. Deleting the router from a callback
+   * throws. An error thrown by a callback is rethrown by processTransaction().
    */
   setCallback(callback: ConnRefCallback): void;
   /**
@@ -529,8 +533,8 @@ export interface ConnRef extends Handle {
 }
 
 /**
- * A point on a shape or junction that connectors attach to. Created by
- * `shape.addPin` / `junction.addPin` and removed with its shape or junction.
+ * A point on a shape that connectors attach to. Created by `shape.addPin`
+ * and removed with its shape.
  * To remove a single pin, call its delete(), which takes effect immediately.
  */
 export interface ShapeConnectionPin extends Handle {
@@ -543,7 +547,7 @@ export interface ShapeConnectionPin extends Handle {
    *   negative.
    */
   setConnectionCost(cost: number): void;
-  /** Position on the parent shape's current polygon, or the junction's position. */
+  /** Position on the parent shape's current polygon. */
   position(): Point;
   /** Directions connectors may leave the pin in. */
   directions(): ConnDirFlags;
@@ -556,12 +560,9 @@ export interface ShapeConnectionPin extends Handle {
   /** Whether only one connector may attach to this pin; see setExclusive(). */
   isExclusive(): boolean;
   /**
-   * Moves a shape's pin. `position` is a new offset from the shape's top-left
+   * Moves the pin. `position` is a new offset from the shape's top-left
    * corner, interpreted like `x`/`y` of `ShapeRef.addPin`: a fraction of the
-   * size if the pin was created as `proportional`. Only for pins of shapes:
-   * a junction's pin is always at the junction's position.
-   *
-   * @throws TypeError for a junction's pin.
+   * size if the pin was created as `proportional`.
    */
   updatePosition(position: PointLike): void;
 }
@@ -588,12 +589,14 @@ export interface Avoid {
   RoutingOption: RoutingOptionEnum;
   RoutingParameter: RoutingParameterEnum;
   /**
-   * Moves every edge of a polygon (≥ 1 point) outwards by `offset`, or
+   * Moves every edge of a polygon (≥ 3 points) outwards by `offset`, or
    * inwards for a negative `offset`. The points must be in clockwise order on
    * screen (y pointing down), like the corners of a rectangle listed
    * top-left, top-right, bottom-right, bottom-left; other orders give
-   * meaningless results.
+   * meaningless results. Do not repeat the first point at the end.
    *
+   * @throws RangeError if there are fewer than 3 points, two consecutive
+   *   points are the same, or an edge doubles back along the previous one.
    * @remarks libavoid: `PolygonInterface::offsetPolygon`.
    */
   offsetPolygon(points: readonly PointLike[], offset: number): Point[];
@@ -616,6 +619,8 @@ export interface AvoidLibType {
   avoidLib: Avoid | undefined;
   /**
    * Loads and initialises the wasm module. Call once before getInstance().
+   * Calls made while it is loading wait for the same module (their `wasm` is
+   * ignored). If loading fails, load() can be called again.
    *
    * @param wasm `libavoid.wasm` as a path or URL to fetch, or as an already
    *   compiled `WebAssembly.Module` to only instantiate. Omit it if the file is

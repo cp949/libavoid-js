@@ -120,10 +120,10 @@ export const scenarios = {
   },
 
   hyperedges: {
-    title: "hyperedge rerouting (libavoid adds and removes junctions itself)",
+    title: "hyperedge junction improvement",
     run(Avoid) {
       const router = new Avoid.Router(Avoid.RouterFlag.OrthogonalRouting);
-      router.setRoutingOption(Avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions, true);
+      router.setRoutingOption(Avoid.RoutingOption.improveHyperedgeRoutesMovingJunctions, true);
       const shapes = [0, 1, 2, 3].map((i) =>
         router.addShape({ x: i * 150, y: (i % 2) * 200, width: 50, height: 50 }));
       const junction = router.addJunction({ x: 200, y: 100 });
@@ -185,19 +185,6 @@ export const scenarios = {
           }
         });
       }
-      router.delete();
-    },
-  },
-
-  junctionPins: {
-    title: "several pins on one junction",
-    run(Avoid) {
-      const router = new Avoid.Router(Avoid.RouterFlag.OrthogonalRouting);
-      const junction = router.addJunction({ x: 0, y: 0 });
-      junction.addPin({ classId: 3 });
-      junction.addPin({ classId: 4 });
-      router.addConnector({ x: 50, y: 0 }, { junction });
-      router.processTransaction();
       router.delete();
     },
   },

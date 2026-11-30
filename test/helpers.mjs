@@ -105,6 +105,6 @@ export const MAX_PIN_CLASS_ID = 2 ** 31 - 2;
 export const INVALID_ADD_OPTIONS = [
   ["a negative id", { id: -1 }, RangeError],
   ["a fractional id", { id: 1.5 }, RangeError],
-  ["an id above 2^32 - 1", { id: 2 ** 32 }, RangeError],
+  ["an id above 2^31 - 1", { id: 2 ** 31 }, RangeError],
   ["options that are not an object", 42, TypeError],
 ];

@@ -108,6 +108,42 @@ describe("AvoidLib", () => {
     expectRoutes(AvoidLib);
   });
 
+  test("동시에 호출한 load()는 module을 한 번만 만든다", async ({ wasmModule }) => {
+    const instantiate = vi.spyOn(WebAssembly, "instantiate");
+    onTestFinished(() => instantiate.mockRestore());
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
+    const AvoidLib = await freshAvoidLib();
+    const loadThenGet = () => AvoidLib.load(wasmModule).then(() => AvoidLib.getInstance());
+
+    const [first, second] = await Promise.all([loadThenGet(), loadThenGet()]);
+
+    expect(instantiate).toHaveBeenCalledTimes(1);
+    expect(second).toBe(first);
+    expect(AvoidLib.getInstance()).toBe(first);
+    expectRoutes(AvoidLib);
+  });
+
+  test("동시에 호출한 load()가 실패하면 모두 reject하고 다시 시도할 수 있다", async ({ wasmModule }) => {
+    const AvoidLib = await freshAvoidLib();
+    // glue가 제공하지 않는 `env.zz`를 import하는 module. 초기화가 실패한다.
+    const wrongModule = await WebAssembly.compile(new Uint8Array([
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic, version
+      0x02, 0x0b, 0x01, // import section, 11 bytes, 1 import
+      0x03, 0x65, 0x6e, 0x76, 0x02, 0x7a, 0x7a, // "env" "zz"
+      0x03, 0x7f, 0x00, // global, i32, immutable
+    ]));
+
+    const results = await Promise.allSettled([AvoidLib.load(wrongModule), AvoidLib.load(wrongModule)]);
+
+    expect(results.map((result) => result.reason?.constructor)).toEqual([
+      WebAssembly.LinkError,
+      WebAssembly.LinkError,
+    ]);
+    await AvoidLib.load(wasmModule);
+    expectRoutes(AvoidLib);
+  });
+
   it("load() rejects anything but a path, URL or WebAssembly.Module", async () => {
     const AvoidLib = await freshAvoidLib();
     await expect(AvoidLib.load(new Uint8Array(8))).rejects.toThrow(TypeError);
