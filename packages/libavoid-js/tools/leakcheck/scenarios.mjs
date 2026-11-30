@@ -132,6 +132,80 @@ export const scenarios = {
     },
   },
 
+  // 고정 경로는 끝 변경을 덮어쓰고, 재라우팅에서 빠진다. 붙어 있던 shape, junction,
+  // pin을 지운 뒤에도 해제된 메모리를 읽지 않아야 한다.
+  fixedRoutes: {
+    title: "fixed routes: attached deletes, callbacks, pending at router.delete()",
+    run(Avoid) {
+      const ROUTE = [
+        { x: -20, y: -20 },
+        { x: 250, y: -20 },
+        { x: 250, y: 300 },
+      ];
+      for (const option of [true, false]) {
+        const router = new Avoid.Router(both(Avoid));
+        router.setRoutingOption(Avoid.RoutingOption.improveHyperedgeRoutesMovingJunctions, option);
+        router.setRoutingParameter(Avoid.RoutingParameter.crossingPenalty, 100);
+        const { shapes, junction, conns } = fullScene(Avoid, router);
+        conns[0].setFixedRoute(ROUTE); // 처리 전의 connector
+        router.processTransaction();
+        // 붙은 채로 고정한 경로. 그 shape와 junction을 옮기고, pin을 지운다.
+        conns[1].setFixedExistingRoute();
+        conns[2].setFixedExistingRoute();
+        conns[3].setFixedExistingRoute();
+        router.moveShape(shapes[3], 15, 15);
+        router.moveJunction(junction, 20, 0);
+        router.processTransaction();
+        shapes[1].addPin({ classId: 7, x: 0, y: 0 }).delete();
+        // 같은 transaction에서 끝을 shape에 붙인 뒤 고정 경로로 덮고 그 shape를 지운다.
+        router.moveShape(shapes[0], 5, 5);
+        conns[2].setSource({ shape: shapes[2], pin: 1 });
+        conns[2].setDest({ junction });
+        conns[2].setFixedRoute(ROUTE);
+        shapes[2].delete();
+        junction.delete();
+        router.processTransaction();
+        // 붙어 있던 shape를 나중 transaction에서 지우고, 경로를 다시 자동으로 계산한다.
+        shapes[1].delete();
+        shapes[3].delete();
+        router.processTransaction();
+        for (const conn of conns) conn.clearFixedRoute();
+        router.processTransaction();
+        readEverything(Avoid, {
+          shapes: [shapes[0], shapes[4], shapes[5]],
+          junction: router.addJunction({ x: 1, y: 1 }),
+          conns,
+        });
+
+        // callback 안의 호출. 중첩 processTransaction()까지 부른다.
+        let nested = false;
+        conns[0].setCallback((conn) => {
+          conns[1].setFixedRoute(ROUTE);
+          conns[3].setFixedExistingRoute();
+          conn.setFixedExistingRoute();
+          if (!nested) {
+            nested = true;
+            shapes[5].delete();
+            router.processTransaction();
+            conns[1].clearFixedRoute();
+            conn.clearFixedRoute();
+          }
+        });
+        router.moveShape(shapes[0], 40, 40);
+        conns[0].setSource({ x: -60, y: -60 });
+        router.processTransaction();
+        if (!nested) throw new Error("fixedRoutes: the callback did not run");
+        router.processTransaction();
+
+        // 처리 대기 중인 고정 경로를 남기고 지운다.
+        conns[2].setFixedRoute(ROUTE);
+        conns[2].delete();
+        conns[3].setFixedRoute(ROUTE);
+        router.delete();
+      }
+    },
+  },
+
   hyperedges: {
     title: "hyperedge junction improvement",
     run(Avoid) {

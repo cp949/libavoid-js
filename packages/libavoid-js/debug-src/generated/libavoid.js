@@ -2019,6 +2019,18 @@ var arg1Wired = toArg1Wire(null, arg1);
 invoker(fn,thisWired,arg0Wired,arg1Wired);
 }
 
+},'ttfnn': function anonymous(humanName,throwBindingError,invoker,fn,runDestructors,fromRetWire,toClassParamWire,toArg0Wire,checkArgCount,minArgs,maxArgs
+) {
+if (arguments.length !== 11){ throw new Error(humanName + "Expected 11 closure arguments " + arguments.length + " given."); }
+return function (arg0) {
+checkArgCount(arguments.length, minArgs, maxArgs, humanName, throwBindingError);
+var thisWired = toClassParamWire(null, this);
+var arg0Wired = toArg0Wire(null, arg0);
+var rv = invoker(fn,thisWired,arg0Wired);
+var ret = fromRetWire(rv);
+return ret;
+}
+
 },'tffnu': function anonymous(humanName,throwBindingError,invoker,fn,runDestructors,fromRetWire,toClassParamWire,toArg0Wire,checkArgCount,minArgs,maxArgs
 ) {
 if (arguments.length !== 11){ throw new Error(humanName + "Expected 11 closure arguments " + arguments.length + " given."); }
@@ -2125,18 +2137,6 @@ checkArgCount(arguments.length, minArgs, maxArgs, humanName, throwBindingError);
 var thisWired = toClassParamWire(null, this);
 var arg0Wired = toArg0Wire(null, arg0);
 invoker(fn,thisWired,arg0Wired);
-}
-
-},'ttfnn': function anonymous(humanName,throwBindingError,invoker,fn,runDestructors,fromRetWire,toClassParamWire,toArg0Wire,checkArgCount,minArgs,maxArgs
-) {
-if (arguments.length !== 11){ throw new Error(humanName + "Expected 11 closure arguments " + arguments.length + " given."); }
-return function (arg0) {
-checkArgCount(arguments.length, minArgs, maxArgs, humanName, throwBindingError);
-var thisWired = toClassParamWire(null, this);
-var arg0Wired = toArg0Wire(null, arg0);
-var rv = invoker(fn,thisWired,arg0Wired);
-var ret = fromRetWire(rv);
-return ret;
 }
 
 },

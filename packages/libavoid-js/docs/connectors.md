@@ -41,6 +41,10 @@ conn.setDest({ x: 500, y: 300 });
 To attach a connector to a shape, pass `{ shape, pin }`: the shape's bounds
 would be read as a free point at their top-left corner.
 
+After deleting a shape or junction that a connector is attached to, set that
+end again with `setSource` or `setDest`. Until then, orthogonal routing can
+leave the connector as a straight line (`hasValidRoute()` is false).
+
 ## Pins
 
 Pins are the points on a shape where connectors attach. Their position is
@@ -77,7 +81,49 @@ router.moveJunction(j, j.recommendedPosition());
 router.processTransaction();
 ```
 
-Use `JunctionRef.setPositionFixed` to keep a junction where it is.
+Use `JunctionRef.setPositionFixed` to keep a junction where it is. The
+recommended position of a junction next to a [fixed route](#fixed-routes) may
+not move, because the router cannot extend that route.
+
+## Fixed routes
+
+A fixed route is not routed by the router, e.g. a route the user dragged into
+place. `ConnRef.setFixedRoute` takes the points of the route:
+
+```js
+conn.setFixedRoute([
+  { x: 0, y: 0 },
+  { x: 0, y: 80 },
+  { x: 200, y: 80 },
+]);
+router.processTransaction();
+
+conn.clearFixedRoute(); // route automatically again
+router.processTransaction();
+```
+
+While a route is fixed:
+
+- `processTransaction()` neither re-routes nor moves it, and the connector's
+  callback is not called. It may cross obstacles. Other connectors still take
+  it into account, e.g. when they are nudged apart from it or re-routed
+  because of `crossingPenalty`.
+- `displayRoute()` may leave out points on a straight line with their
+  neighbours, including points where the route doubles back.
+
+The methods that fix a route differ in what happens to the ends:
+
+| Method | Route | Ends |
+| ------ | ----- | ---- |
+| `setFixedRoute(points)` | the given points (at least 2) | become free points at the first and last point; shapes and junctions they used can be deleted |
+| `setFixedExistingRoute()` | the current route | stay attached; the route does not follow them when they move |
+
+`setFixedExistingRoute` needs a route, so call `processTransaction()` first;
+it throws otherwise. It also throws for a route of a single point, which a
+connector whose two ends use the same pin or junction can have.
+
+`ConnRef.hasFixedRoute` tells whether a route is fixed. The fixed route
+methods may be called from a connector callback.
 
 ## Route quality
 
@@ -88,6 +134,9 @@ router.setRoutingParameter(Avoid.RoutingParameter.shapeBufferDistance, 10);
 router.setRoutingParameter(Avoid.RoutingParameter.segmentPenalty, 50);
 router.setRoutingParameter(Avoid.RoutingParameter.crossingPenalty, 200);
 ```
+
+`Router.routingParameter` and `Router.routingOption` return the current
+values.
 
 On a router created with `OrthogonalRouting`, alone or together with
 `PolyLineRouting`, `segmentPenalty` must be positive: `setRoutingParameter`

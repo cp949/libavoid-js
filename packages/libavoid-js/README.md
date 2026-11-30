@@ -64,7 +64,7 @@ C++ 쪽 assert가 실패하면 wasm module이 abort한다. abort한 module은 �
 
 ## 안내 문서
 
-- [Connector 안내](docs/connectors.md): transaction과 callback, connector 끝점, pin, junction
+- [Connector 안내](docs/connectors.md): transaction과 callback, connector 끝점, pin, junction, 고정 경로
 - [문제 해결](docs/troubleshooting.md)
 
 전체 API 설명은 TypeScript 타입 선언 [typings/libavoid.d.ts](typings/libavoid.d.ts)의 주석에 있다.

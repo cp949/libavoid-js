@@ -191,6 +191,23 @@ describe("libavoid typings", () => {
     expectTypeOf(conn.hasCrossingObstacles()).toBeBoolean();
   });
 
+  it("routing 설정 읽기와 고정 경로", () => {
+    const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
+    expectTypeOf(router.routingParameter(Avoid.RoutingParameter.segmentPenalty)).toBeNumber();
+    expectTypeOf(router.routingOption(Avoid.RoutingOption.nudgeSharedPathsWithCommonEndPoint)).toBeBoolean();
+    // @ts-expect-error parameter getter는 option 값을 받지 않는다.
+    () => router.routingParameter(Avoid.RoutingOption.nudgeSharedPathsWithCommonEndPoint);
+    const conn = router.addConnector({ x: 0, y: 0 }, { x: 1, y: 1 });
+    conn.setFixedRoute([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ] as const);
+    conn.setFixedRoute(conn.displayRoute());
+    conn.setFixedExistingRoute();
+    expectTypeOf(conn.hasFixedRoute()).toBeBoolean();
+    conn.clearFixedRoute();
+  });
+
   it("objects are deleted through their router or their own delete()", () => {
     const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
     const shape = router.addShape({ x: 0, y: 0, width: 40, height: 20 });

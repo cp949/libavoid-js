@@ -8,6 +8,8 @@
 //  - 이번 transaction에서 추가한 shape, junction.
 //  - 이번 transaction에서 바꾼 connector 끝과 그 연결 대상.
 //  - 사용 중인 id와 다음 processTransaction()까지 묶인 id.
+//  - connector마다 경로가 있는지, 고정 경로면 그때의 displayRoute().
+//  - 바꾼 routing 설정.
 // 이 모형으로 허용 연산과 거부 연산을 나눈다. 허용 연산이 던지거나 거부 연산이
 // 다른 오류 타입을 던지면 실패다.
 //
@@ -69,7 +71,9 @@ class RandomRun {
     this.counters = { s: 0, j: 0, c: 0, p: 0 };
     this.shapes = []; // { name, handle, pointCount, pins: [{ name, handle, classId }] }
     this.junctions = []; // { name, handle }
-    this.conns = []; // { name, handle }
+    // routed: processTransaction()이나 setFixedRoute()로 경로가 생겼는지.
+    // fixed: 고정 경로면 고정할 때의 displayRoute() 문자열, 아니면 null.
+    this.conns = []; // { name, handle, routed, fixed }
     this.deleted = []; // { name, handle }: 삭제한 모든 handle
     this.pendingAdds = new Set(); // 이번 transaction에서 추가한 shape, junction handle
     this.pendingEnds = new Map(); // connector handle -> { source, destination } 연결 대상
@@ -160,7 +164,14 @@ class RandomRun {
       { weight: 2, when: hasConns, run: () => this.setRoutingCheckpoints() },
       { weight: 1, when: hasConns, run: () => this.setRoutingType() },
       { weight: 3, when: hasConns, run: () => this.setCallback() },
+      // 고정 경로
+      { weight: 2, when: hasConns, run: () => this.setFixedRoute() },
+      { weight: 2, when: hasConns, run: () => this.setFixedExistingRoute() },
+      { weight: 1.5, when: () => this.conns.some((c) => c.fixed !== null), run: () => this.clearFixedRoute() },
+      // 설정 읽기
+      { weight: 1, run: () => this.readSettings() },
       // 거부 연산
+      { weight: 0.7, when: hasConns, run: () => this.rejectBadRoute() },
       { weight: 0.7, when: () => this.pendingAddsLive().length > 0, run: () => this.rejectDeletePendingAdd() },
       { weight: 0.7, when: () => this.pendingTargetsOnly().length > 0, run: () => this.rejectDeletePendingTarget() },
       { weight: 0.7, when: hasShapes, run: () => this.rejectMoveWrongPointCount() },
@@ -282,6 +293,8 @@ class RandomRun {
     this.pendingEnds.clear();
     for (const id of this.retiringIds.splice(0)) this.usedIds.delete(id);
     this.markers = [];
+    // 지금 있는 connector는 모두 이번 처리에서 경로를 얻는다. callback이 읽기 전에 표시한다.
+    for (const conn of this.conns) conn.routed = true;
     let thrown;
     try {
       this.router.processTransaction();
@@ -313,9 +326,21 @@ class RandomRun {
       if (!route.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) {
         throw new Error(`invariant: ${conn.name}.displayRoute() has a non-finite coordinate: ${this.json(route)}`);
       }
+      this.checkFixed(conn, route);
     }
     for (const item of this.deleted) {
       if (!item.handle.isDeleted()) throw new Error(`invariant: deleted ${item.name}.isDeleted() is false`);
+    }
+  }
+
+  // 고정 경로는 clearFixedRoute()나 다음 setFixedRoute() 전까지 바뀌지 않는다.
+  checkFixed(conn, route = conn.handle.displayRoute()) {
+    const fixed = conn.handle.hasFixedRoute();
+    if (fixed !== (conn.fixed !== null)) {
+      throw new Error(`invariant: ${conn.name}.hasFixedRoute() is ${fixed}`);
+    }
+    if (fixed && this.json(route) !== conn.fixed) {
+      throw new Error(`invariant: fixed route of ${conn.name} changed from ${conn.fixed} to ${this.json(route)}`);
     }
   }
 
@@ -326,11 +351,41 @@ class RandomRun {
     const text = `router.setRoutingParameter(RoutingParameter.${name}, ${value})`;
     // 정렬 라우팅을 쓰는 router는 segmentPenalty 0을 거부한다(libavoid가 assert한다).
     if (name === "segmentPenalty" && value === 0 && this.flags & this.Avoid.RouterFlag.OrthogonalRouting) {
+      const before = this.router.routingParameter(RoutingParameter[name]);
       this.expectRejected(text, RangeError, () => this.router.setRoutingParameter(RoutingParameter[name], value));
+      this.checkParameter(name, before);
       return;
     }
     this.log(text);
     this.router.setRoutingParameter(RoutingParameter[name], value);
+    // 음수는 libavoid가 0 이상의 기본값으로 바꾼다.
+    if (value >= 0) this.checkParameter(name, value);
+    else if (!(this.router.routingParameter(RoutingParameter[name]) >= 0)) {
+      throw new Error(`invariant: ${name} has no default after ${value}`);
+    }
+  }
+
+  checkParameter(name, expected) {
+    const actual = this.router.routingParameter(this.Avoid.RoutingParameter[name]);
+    if (actual !== expected) {
+      throw new Error(`invariant: routingParameter(${name}) is ${actual}, expected ${expected}`);
+    }
+  }
+
+  // getter는 장면을 바꾸지 않는다.
+  readSettings() {
+    const { RoutingParameter, RoutingOption } = this.Avoid;
+    this.log("read every routing parameter and option");
+    for (const parameter of Object.values(RoutingParameter)) {
+      if (!Number.isFinite(this.router.routingParameter(parameter))) {
+        throw new Error(`invariant: routingParameter(${parameter}) is not finite`);
+      }
+    }
+    for (const option of Object.values(RoutingOption)) {
+      if (typeof this.router.routingOption(option) !== "boolean") {
+        throw new Error(`invariant: routingOption(${option}) is not a boolean`);
+      }
+    }
   }
 
   setRoutingOption() {
@@ -344,6 +399,9 @@ class RandomRun {
     const value = this.chance(0.5);
     this.log(`router.setRoutingOption(RoutingOption.${name}, ${value})`);
     this.router.setRoutingOption(RoutingOption[name], value);
+    if (this.router.routingOption(RoutingOption[name]) !== value) {
+      throw new Error(`invariant: routingOption(${name}) is not ${value}`);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -517,7 +575,7 @@ class RandomRun {
       `${name} = router.addConnector(${source.text}, ${destination.text}${options ? `, ${this.json(options)}` : ""})`,
     );
     const handle = this.router.addConnector(source.value, destination.value, options);
-    this.conns.push({ name, handle });
+    this.conns.push({ name, handle, routed: false, fixed: null });
     this.usedIds.add(handle.id());
     this.recordEnd(handle, source, true);
     this.recordEnd(handle, destination, false);
@@ -577,9 +635,109 @@ class RandomRun {
     conn.handle.setRoutingType(ConnType[name]);
   }
 
+  // -------------------------------------------------------------------------
+  // 고정 경로
+
+  // 임의의 점 2~6개, 수평·수직 segment만 쓰는 계단, 다른 connector의 현재 경로 중 하나.
+  // 같은 점의 반복과 다른 경로와 겹치는 구간이 나온다.
+  fixedRoute() {
+    const kind = this.pick(["any", "orthogonal", "orthogonal", "copy"]);
+    if (kind === "copy" && this.conns.length > 0) {
+      const route = this.pick(this.conns)
+        .handle.displayRoute()
+        .map(({ x, y }) => ({ x, y }));
+      if (route.length >= 2) return route;
+    }
+    const points = [this.point()];
+    for (let i = this.int(1, 5); i > 0; i--) {
+      const last = points.at(-1);
+      const next = this.chance(0.08) ? { ...last } : this.point();
+      if (kind === "orthogonal") {
+        if (this.chance(0.5)) next.x = last.x;
+        else next.y = last.y;
+      }
+      points.push(next);
+    }
+    return points;
+  }
+
+  // 호출과 모형 갱신. callback 안에서도 부른다.
+  applyFixedRoute(conn, route) {
+    conn.handle.setFixedRoute(route);
+    // 대기 중인 끝 변경은 두 점으로 바뀐다. 이 connector가 가리키는 대상이 없어진다.
+    this.pendingEnds.set(conn.handle, { source: null, destination: null });
+    conn.routed = true;
+    conn.fixed = this.json(conn.handle.displayRoute());
+    this.checkFixed(conn);
+  }
+
+  // 경로가 없는 connector는 거부한다. 두 끝이 같은 pin을 쓰면 처리 뒤에도 경로가
+  // 1점일 수 있어, displayRoute()가 2점 미만이면 거부도 받아들인다.
+  applyFixedExistingRoute(conn) {
+    const text = `${conn.name}.setFixedExistingRoute()`;
+    if (!conn.routed) {
+      this.expectRejected(text, Error, () => conn.handle.setFixedExistingRoute());
+      this.checkFixed(conn);
+      return;
+    }
+    this.log(text);
+    const before = this.json(conn.handle.displayRoute());
+    try {
+      conn.handle.setFixedExistingRoute();
+    } catch (error) {
+      if (conn.handle.displayRoute().length >= 2 || !/processTransaction\(\) first/.test(error.message)) throw error;
+      return;
+    }
+    conn.fixed = before;
+    this.checkFixed(conn);
+  }
+
+  applyClearFixedRoute(conn) {
+    conn.handle.clearFixedRoute();
+    conn.fixed = null;
+    this.checkFixed(conn);
+  }
+
+  setFixedRoute() {
+    const conn = this.pick(this.conns);
+    const route = this.fixedRoute();
+    this.log(`${conn.name}.setFixedRoute(${this.json(route)})`);
+    this.applyFixedRoute(conn, route);
+  }
+
+  setFixedExistingRoute() {
+    this.applyFixedExistingRoute(this.pick(this.conns));
+  }
+
+  clearFixedRoute() {
+    const conn = this.pick(this.conns.filter((c) => c.fixed !== null));
+    this.log(`${conn.name}.clearFixedRoute()`);
+    this.applyClearFixedRoute(conn);
+  }
+
+  rejectBadRoute() {
+    const { handle, name } = this.pick(this.conns);
+    const [text, ErrorType, route] = this.pick([
+      ["[]", RangeError, []],
+      ["[one point]", RangeError, [this.point()]],
+      ["{ x: 0, y: 0 }", TypeError, { x: 0, y: 0 }],
+      ["[point, { x: NaN, y: 0 }]", TypeError, [this.point(), { x: NaN, y: 0 }]],
+    ]);
+    this.expectRejected(`${name}.setFixedRoute(${text})`, ErrorType, () => handle.setFixedRoute(route));
+  }
+
   setCallback() {
     const conn = this.pick(this.conns);
-    const kind = this.pick(["readRoute", "readRoute", "deleteOther", "deleteSelf", "throwMarker"]);
+    const kind = this.pick([
+      "readRoute",
+      "readRoute",
+      "deleteOther",
+      "deleteSelf",
+      "throwMarker",
+      "fixRoute",
+      "fixExisting",
+      "clearFixed",
+    ]);
     const callback = this.callback(conn, kind);
     this.log(`${conn.name}.setCallback(${callback.text})`);
     conn.handle.setCallback(callback.fn);
@@ -617,6 +775,22 @@ class RandomRun {
         fn: (c) => {
           this.log(`  [callback ${conn.name}] ${conn.name}.delete()`);
           this.removeConn(conn, () => c.delete());
+        },
+      };
+    }
+    if (kind === "fixRoute" || kind === "fixExisting" || kind === "clearFixed") {
+      // 대상과 경로는 등록할 때 정한다.
+      const target = this.pick(this.conns);
+      const route = kind === "fixRoute" ? this.fixedRoute() : undefined;
+      const text = `${kind}(${target.name}${route ? `, ${this.json(route)}` : ""})`;
+      return {
+        text,
+        fn: () => {
+          if (!this.conns.includes(target)) return;
+          this.log(`  [callback ${conn.name}] ${text}`);
+          if (kind === "fixRoute") this.applyFixedRoute(target, route);
+          else if (kind === "fixExisting") this.applyFixedExistingRoute(target);
+          else this.applyClearFixedRoute(target);
         },
       };
     }
@@ -765,6 +939,8 @@ class RandomRun {
       ["router.setRoutingParameter(undefined, 1)", TypeError, () => router.setRoutingParameter(undefined, 1)],
       ["router.setRoutingOption(-1, true)", RangeError, () => router.setRoutingOption(-1, true)],
       ["new Avoid.Router(0)", RangeError, () => new Avoid.Router(0)],
+      ["router.routingParameter(99)", RangeError, () => router.routingParameter(99)],
+      ["router.routingOption(undefined)", TypeError, () => router.routingOption(undefined)],
     ];
     if (this.conns.length > 0) {
       const conn = this.pick(this.conns);
@@ -805,6 +981,9 @@ class RandomRun {
       ]);
     } else if (handle instanceof ConnRef) {
       choices.push([`${item.name}.displayRoute()`, () => handle.displayRoute()]);
+      choices.push([`${item.name}.hasFixedRoute()`, () => handle.hasFixedRoute()]);
+      choices.push([`${item.name}.setFixedExistingRoute()`, () => handle.setFixedExistingRoute()]);
+      choices.push([`${item.name}.clearFixedRoute()`, () => handle.clearFixedRoute()]);
       choices.push([`${item.name}.setSource({ x: 0, y: 0 })`, () => handle.setSource({ x: 0, y: 0 })]);
       choices.push([`router.deleteConnector(${item.name})`, () => router.deleteConnector(handle)]);
     } else {

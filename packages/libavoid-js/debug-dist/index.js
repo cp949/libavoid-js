@@ -1509,6 +1509,19 @@ Originally allocated`);
         invoker(fn, thisWired, arg0Wired, arg1Wired);
       };
     },
+    "ttfnn": function anonymous(humanName, throwBindingError2, invoker, fn, runDestructors2, fromRetWire, toClassParamWire, toArg0Wire, checkArgCount2, minArgs, maxArgs) {
+      if (arguments.length !== 11) {
+        throw new Error(humanName + "Expected 11 closure arguments " + arguments.length + " given.");
+      }
+      return function(arg0) {
+        checkArgCount2(arguments.length, minArgs, maxArgs, humanName, throwBindingError2);
+        var thisWired = toClassParamWire(null, this);
+        var arg0Wired = toArg0Wire(null, arg0);
+        var rv = invoker(fn, thisWired, arg0Wired);
+        var ret = fromRetWire(rv);
+        return ret;
+      };
+    },
     "tffnu": function anonymous(humanName, throwBindingError2, invoker, fn, runDestructors2, fromRetWire, toClassParamWire, toArg0Wire, checkArgCount2, minArgs, maxArgs) {
       if (arguments.length !== 11) {
         throw new Error(humanName + "Expected 11 closure arguments " + arguments.length + " given.");
@@ -1623,19 +1636,6 @@ Originally allocated`);
         var thisWired = toClassParamWire(null, this);
         var arg0Wired = toArg0Wire(null, arg0);
         invoker(fn, thisWired, arg0Wired);
-      };
-    },
-    "ttfnn": function anonymous(humanName, throwBindingError2, invoker, fn, runDestructors2, fromRetWire, toClassParamWire, toArg0Wire, checkArgCount2, minArgs, maxArgs) {
-      if (arguments.length !== 11) {
-        throw new Error(humanName + "Expected 11 closure arguments " + arguments.length + " given.");
-      }
-      return function(arg0) {
-        checkArgCount2(arguments.length, minArgs, maxArgs, humanName, throwBindingError2);
-        var thisWired = toClassParamWire(null, this);
-        var arg0Wired = toArg0Wire(null, arg0);
-        var rv = invoker(fn, thisWired, arg0Wired);
-        var ret = fromRetWire(rv);
-        return ret;
       };
     },
     // class Obstacle
@@ -3452,6 +3452,8 @@ var MAX_PIN_CLASS_ID = 2147483647 - 1;
 var ENUM_PARAMETERS = [
   ["Router", "setRoutingParameter", "RoutingParameter"],
   ["Router", "setRoutingOption", "RoutingOption"],
+  ["Router", "routingParameter", "RoutingParameter"],
+  ["Router", "routingOption", "RoutingOption"],
   ["ConnRef", "setRoutingType", "ConnType"]
 ];
 function installApi(avoid) {
@@ -3970,6 +3972,21 @@ function installConnRef(avoid, ownership, states) {
         };
       }
       return checkpoints;
+    },
+    setFixedRoute(route) {
+      const ctx = context("setFixedRoute");
+      this._setFixedRoute(polygonCoords(route, 2, ctx));
+      states.of(ownership.ownerOf(this)).pendingEnds.set(this, { source: null, destination: null });
+    },
+    // libavoid는 2점 미만의 경로를 assert로 거부한다. 처리 전의 connector는 경로가 없고,
+    // 두 끝이 같은 pin이나 junction을 쓰면 처리 뒤에도 경로가 1점일 수 있다.
+    setFixedExistingRoute() {
+      if (this._routeSize() < 2) {
+        throw new Error(
+          `${context("setFixedExistingRoute")}: the connector has no route of at least 2 points; call processTransaction() first (ends that share a pin or junction can leave a 1-point route)`
+        );
+      }
+      this._setFixedExistingRoute();
     },
     setCallback(callback) {
       if (typeof callback !== "function") {

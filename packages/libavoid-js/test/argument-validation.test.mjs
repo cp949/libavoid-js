@@ -103,3 +103,36 @@ describe.each(BUILDS)("$name build: routing 옵션", (build) => {
     router.setRoutingOption(option, false);
   });
 });
+
+// libavoid의 getter는 범위를 벗어난 enum을 assert로 거부해 module이 abort한다.
+// setFixedRoute는 2점 미만이면 끝점을 두지 않고 경로만 바꾼다.
+describe.each(BUILDS)("$name build: routing 설정 읽기와 고정 경로 인자", (build) => {
+  const it = bindingTest(build);
+
+  it.for([
+    ["routingParameter(99)", (router) => router.routingParameter(99), RangeError],
+    ["routingParameter(undefined)", (router) => router.routingParameter(undefined), TypeError],
+    ["routingOption(99)", (router) => router.routingOption(99), RangeError],
+    ["routingOption(undefined)", (router) => router.routingOption(undefined), TypeError],
+    ["배열이 아닌 route", (router, conn) => conn.setFixedRoute({ x: 0, y: 0 }), TypeError],
+    ["1점 route", (router, conn) => conn.setFixedRoute([{ x: 0, y: 0 }]), RangeError],
+    [
+      "NaN이 있는 route",
+      (router, conn) =>
+        conn.setFixedRoute([
+          { x: 0, y: 0 },
+          { x: NaN, y: 0 },
+        ]),
+      TypeError,
+    ],
+  ])("%s는 거부하고 router를 계속 쓸 수 있다", ([, call, ErrorType], { Avoid, newRouter }) => {
+    const router = newRouter();
+    const conn = router.addConnector({ x: 0, y: 0 }, { x: 100, y: 0 });
+
+    expect(() => call(router, conn)).toThrow(ErrorType);
+
+    expect(Avoid.abortReason).toBeUndefined();
+    expect(conn.hasFixedRoute()).toBe(false);
+    expect(router.processTransaction()).toBe(true);
+  });
+});

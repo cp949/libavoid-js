@@ -1,0 +1,160 @@
+libavoid: 고정 경로(setFixedRoute, setFixedExistingRoute)를 라우터가 바꾸지 않게 수정
+
+connector.h는 고정 경로 connector의 경로를 계산하지 않고 주어진 경로를 그대로
+돌려준다고 적는다. 아래 경우에는 이와 다르게 동작했다.
+
+- orthogonal.cpp buildOrthogonalNudgingSegments(): 첫 segment와 마지막 segment만
+  고정하고 중간 segment는 nudging이 옮겼다. 모든 segment를 고정 segment로 넣는다.
+- orthogonal.cpp simplifyOrthogonalRoutes(): 정렬 connector의 display route를 처리
+  때마다 다시 단순화했다. Polygon::simplify()는 되돌아가는 경로에서 두 번 적용하면
+  결과가 달라진다. 고정 경로는 건너뛴다.
+- router.cpp improveCrossings(): crossingPenalty나 fixedSharedPathPenalty가 0보다
+  크면 교차하는 고정 경로를 지우고 generatePath()로 다시 만들었다. 교차 판정에는
+  그대로 넣고, 다시 routing할 대상에서는 뺀다. 대상을 고르는
+  removeConnectorWithMostCrossings()의 후보에서 빼야 한다. 다시 routing하는 곳에서만
+  건너뛰면, 고정 경로가 뽑힌 교차(교차 수가 같고 고정 경로의 추정 비용이 더 클 때
+  등)는 상대 connector가 다시 routing되지 않아 그대로 남는다.
+- hyperedgetree.cpp writeEdgesToConns(): hyperedge 개선이 junction에 붙은 고정
+  경로의 display route를 다시 썼다. 고정 경로는 쓰지 않는다.
+- hyperedgeimprover.cpp moveJunctionAlongCommonEdge(): junction을 공통 구간을 따라
+  옮기고 그 구간의 tree edge를 남은 connector에 붙인다. edge의 hasFixedRoute는
+  바꾸지 않아, 남은 connector가 고정 경로이면 위 검사를 지나 경로를 덮어썼다.
+  이때는 junction을 옮기지 않는다.
+- connector.cpp updateEndPoint(): 고정 경로이면 끝점의 polyline visibility를 계산하지
+  않았다. 그 뒤 clearFixedRoute()를 부르면 끝점이 바뀌기 전까지 경로를 찾지 못해
+  끝점을 잇는 직선이 됐다. 항상 계산한다.
+
+고정 경로가 없는 장면은 이 수정이 더한 분기를 지나지 않아 경로가 바뀌지 않는다.
+
+대상: adaptagrams v1.0.9. 적용: tools/generate.py (tools/adaptagrams_source.py).
+
+diff --git i/cola/libavoid/connector.cpp w/cola/libavoid/connector.cpp
+index b318d648..1e3c70e8 100644
+--- i/cola/libavoid/connector.cpp
++++ w/cola/libavoid/connector.cpp
+@@ -400,12 +400,8 @@ void ConnRef::updateEndPoint(const unsigned int type, const ConnEnd& connEnd)
+ {
+     common_updateEndPoint(type, connEnd);
+ 
+-    if (m_has_fixed_route)
+-    {
+-        // Don't need to continue and compute visibility if route is fixed.
+-        return;
+-    }
+-
++    // 고정 경로라도 끝점의 visibility를 계산한다. 건너뛰면 clearFixedRoute()
++    // 뒤의 polyline routing에서 끝점에 edge가 없어 경로를 찾지 못한다.
+     if (m_router->m_allows_polyline_routing)
+     {
+         bool knownNew = true;
+diff --git i/cola/libavoid/hyperedgeimprover.cpp w/cola/libavoid/hyperedgeimprover.cpp
+index 9e013c20..a9dea491 100644
+--- i/cola/libavoid/hyperedgeimprover.cpp
++++ w/cola/libavoid/hyperedgeimprover.cpp
+@@ -1135,7 +1135,13 @@ HyperedgeTreeNode *HyperedgeImprover::moveJunctionAlongCommonEdge(
+         bool selfFixed = self->junction->positionFixed() &&
+                 !m_can_make_major_changes;
+ 
+-        if ((commonEdges.size() > 1) && (otherEdges.size() <= 1) && !selfFixed)
++        // 아래에서 commonEdges[0]은 otherEdges[0]의 connector가 된다. 고정 경로
++        // connector는 늘릴 수 없으므로 그때는 junction을 옮기지 않는다.
++        bool otherFixed = (otherEdges.size() == 1) &&
++                otherEdges[0]->hasFixedRoute;
++
++        if ((commonEdges.size() > 1) && (otherEdges.size() <= 1) && !selfFixed &&
++                !otherFixed)
+         {
+             // One of the common nodes becomes the target node, we move
+             // all connections from the other common nodes to this node.
+diff --git i/cola/libavoid/hyperedgetree.cpp w/cola/libavoid/hyperedgetree.cpp
+index c6678ba2..eb804a83 100644
+--- i/cola/libavoid/hyperedgetree.cpp
++++ w/cola/libavoid/hyperedgetree.cpp
+@@ -499,11 +499,12 @@ void HyperedgeTreeEdge::writeEdgesToConns(HyperedgeTreeNode *ignored,
+     HyperedgeTreeNode *nextNode = 
+             (ignored == ends.first) ? ends.second : ends.first;
+ 
+-    if (pass == 0)
++    // 고정 경로 connector의 경로는 다시 쓰지 않는다.
++    if (!hasFixedRoute && (pass == 0))
+     {
+         conn->m_display_route.clear();
+     }
+-    else if (pass == 1)
++    else if (!hasFixedRoute && (pass == 1))
+     {
+         if (conn->m_display_route.empty())
+         {
+diff --git i/cola/libavoid/orthogonal.cpp w/cola/libavoid/orthogonal.cpp
+index 638f5254..6874fcbf 100644
+--- i/cola/libavoid/orthogonal.cpp
++++ w/cola/libavoid/orthogonal.cpp
+@@ -2094,6 +2094,15 @@ static void buildOrthogonalNudgingSegments(Router *router,
+                     indexHigh = i - 1;
+                 }
+ 
++                if ((*curr)->hasFixedRoute())
++                {
++                    // 고정 경로는 어느 segment도 옮기지 않는다. 다른 connector를
++                    // 떼어 놓는 데는 고정 segment로 쓴다.
++                    segmentList.push_back(new NudgingShiftSegment(
++                            *curr, indexLow, indexHigh, dim));
++                    continue;
++                }
++
+                 // Find the checkpoints on the current segment and the
+                 // checkpoints on the adjoining segments that aren't on
+                 // the corner (hence the +1 and -1 modifiers).
+@@ -2167,7 +2176,7 @@ static void buildOrthogonalNudgingSegments(Router *router,
+                             maxLim = std::min(maxLim, pos + freeConnBuffer);
+                         }
+ 
+-                        if ((minLim == maxLim) || (*curr)->hasFixedRoute())
++                        if (minLim == maxLim)
+                         {
+                             // Fixed.
+                             segmentList.push_back(new NudgingShiftSegment(*curr,
+@@ -3149,8 +3158,11 @@ void ImproveOrthogonalRoutes::simplifyOrthogonalRoutes(void)
+     for (ConnRefList::const_iterator curr = m_router->connRefs.begin();
+             curr != m_router->connRefs.end(); ++curr)
+     {
+-        if ((*curr)->routingType() != ConnType_Orthogonal)
++        if (((*curr)->routingType() != ConnType_Orthogonal) ||
++                (*curr)->hasFixedRoute())
+         {
++            // 고정 경로는 고정할 때의 display route를 그대로 둔다. simplify()는
++            // 두 번 적용하면 결과가 달라질 수 있다.
+             continue;
+         }
+         (*curr)->set_route((*curr)->displayRoute().simplify());
+diff --git i/cola/libavoid/router.cpp w/cola/libavoid/router.cpp
+index 46cb7fa9..0e9bae34 100644
+--- i/cola/libavoid/router.cpp
++++ w/cola/libavoid/router.cpp
+@@ -1321,6 +1321,13 @@ class CrossingConnectorsInfo
+                     continue;
+                 }
+ 
++                if (it->first->hasFixedRoute())
++                {
++                    // 고정 경로는 다시 routing할 수 없어 후보가 아니다. 다른 후보의
++                    // 교차 수에는 남으므로 상대 connector가 후보가 된다.
++                    continue;
++                }
++
+                 // It has crossings.  Determine if it has the most crossings
+                 // of the connectors we've seen, or if it is tied but has
+                 // a greater estimated cost.  If so, it is our new candidate.
+@@ -1589,6 +1596,12 @@ void Router::improveCrossings(void)
+                     connIt != orderedConnList.end(); ++connIt)
+             {
+                 ConnRef *conn = connIt->second;
++                if (conn->hasFixedRoute())
++                {
++                    // 후보에서 뺐지만 위의 exclusive pin 목록으로도 대상이 들어온다.
++                    // 아래에서 경로를 지우므로 여기서도 건너뛴다.
++                    continue;
++                }
+                 if (pass == 0)
+                 {
+                     ++numOfConnsToReroute;

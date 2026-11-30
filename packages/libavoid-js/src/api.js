@@ -28,6 +28,8 @@ const MAX_PIN_CLASS_ID = 0x7fffffff - 1;
 const ENUM_PARAMETERS = [
   ["Router", "setRoutingParameter", "RoutingParameter"],
   ["Router", "setRoutingOption", "RoutingOption"],
+  ["Router", "routingParameter", "RoutingParameter"],
+  ["Router", "routingOption", "RoutingOption"],
   ["ConnRef", "setRoutingType", "ConnType"],
 ];
 
@@ -663,6 +665,24 @@ function installConnRef(avoid, ownership, states) {
         };
       }
       return checkpoints;
+    },
+    setFixedRoute(route) {
+      const ctx = context("setFixedRoute");
+      this._setFixedRoute(polygonCoords(route, 2, ctx));
+      // libavoid가 두 끝을 경로 양 끝의 점으로 바꾸고, 대기 중인 끝 변경을 덮어쓴다
+      // (actioninfo.cpp의 addConnEndUpdate). 그래서 이 connector가 가리키는 대상은 없다.
+      states.of(ownership.ownerOf(this)).pendingEnds.set(this, { source: null, destination: null });
+    },
+    // libavoid는 2점 미만의 경로를 assert로 거부한다. 처리 전의 connector는 경로가 없고,
+    // 두 끝이 같은 pin이나 junction을 쓰면 처리 뒤에도 경로가 1점일 수 있다.
+    setFixedExistingRoute() {
+      if (this._routeSize() < 2) {
+        throw new Error(
+          `${context("setFixedExistingRoute")}: the connector has no route of at least 2 points; ` +
+            "call processTransaction() first (ends that share a pin or junction can leave a 1-point route)",
+        );
+      }
+      this._setFixedExistingRoute();
     },
     setCallback(callback) {
       if (typeof callback !== "function") {

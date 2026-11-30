@@ -255,6 +255,20 @@ export interface Router extends Handle {
    * libavoid's `RoutingOption` enum.
    */
   setRoutingOption(option: RoutingOptionValue, value: boolean): void;
+  /**
+   * The value of a routing parameter: the one set by setRoutingParameter(), or
+   * the default. After setting a negative value, this is the default it picked.
+   *
+   * @throws TypeError or RangeError if `parameter` is not a RoutingParameter
+   *   value.
+   */
+  routingParameter(parameter: RoutingParameterValue): number;
+  /**
+   * Whether a routing option is on.
+   *
+   * @throws TypeError or RangeError if `option` is not a RoutingOption value.
+   */
+  routingOption(option: RoutingOptionValue): boolean;
 
   /**
    * Adds a shape that connectors are routed around: a rectangle (top-left
@@ -541,8 +555,65 @@ export interface ConnRef extends Handle {
    * hasCrossingObstacles(). Meaningful after processTransaction().
    */
   hasValidRoute(): boolean;
-  /** True if the current route crosses at least one obstacle. Meaningful after processTransaction(). */
+  /**
+   * True if the current route crosses at least one obstacle. It checks the
+   * route as it was before orthogonal nudging and hyperedge improvement moved
+   * parts of it, so it can disagree with displayRoute(). Meaningful after
+   * processTransaction().
+   */
   hasCrossingObstacles(): boolean;
+  /**
+   * Fixes the route to `route` (at least 2 points), e.g. one the user edited.
+   * displayRoute() returns it at once, and processTransaction() neither
+   * re-routes nor moves it, so the connector's callback is not called.
+   * Obstacles are ignored. Other connectors still take the route into account,
+   * e.g. when they are nudged apart from it or re-routed because of
+   * `crossingPenalty`.
+   *
+   * Points on a straight line with their neighbours may be left out of
+   * displayRoute(), including repeated points and points where the route
+   * doubles back: (0,0), (100,0), (50,0) becomes (0,0), (50,0).
+   *
+   * Both ends become free points (ConnDirAll) at the first and last point,
+   * detached from shapes and junctions at the next processTransaction(). This
+   * replaces ends set in the current transaction, so a shape or junction they
+   * used can be deleted in the same transaction. setSource() and setDest()
+   * called later change the ends, but not the fixed route. Checkpoints and
+   * routingType() changes have no effect on the route while it is fixed.
+   *
+   * May be called from a connector callback. hasValidRoute() keeps the result
+   * of the last automatic routing; it is false if there was none.
+   *
+   * @throws TypeError if `route` is not an array of points with finite
+   *   coordinates, RangeError if it has fewer than 2 points.
+   * @remarks libavoid: `ConnRef::setFixedRoute`. A patch (`tools/patches/`)
+   * keeps libavoid from changing fixed routes through orthogonal nudging,
+   * crossing penalties and hyperedge improvement.
+   */
+  setFixedRoute(route: readonly PointLike[]): void;
+  /**
+   * Fixes the current route, as returned by displayRoute(). Unlike
+   * setFixedRoute(), the ends stay attached to their shapes and junctions, but
+   * the route does not follow when those move. After deleting one of them, the
+   * fixed route stays, but set that end again with setSource() or setDest():
+   * otherwise orthogonal routing can leave a straight line (hasValidRoute()
+   * false) after clearFixedRoute(). May be called from a connector callback.
+   *
+   * @throws Error if the connector has no route of at least 2 points: call
+   *   processTransaction() first. A connector whose two ends use the same pin
+   *   or junction can have a 1-point route even then.
+   * @remarks libavoid: `ConnRef::setFixedExistingRoute`, which asserts (and
+   * aborts the module) without such a route.
+   */
+  setFixedExistingRoute(): void;
+  /** True between setFixedRoute() or setFixedExistingRoute() and clearFixedRoute(). */
+  hasFixedRoute(): boolean;
+  /**
+   * Routes the connector automatically again, between its current ends, at the
+   * next processTransaction(). Until then displayRoute() still returns the
+   * fixed route. May be called from a connector callback.
+   */
+  clearFixedRoute(): void;
 }
 
 /**

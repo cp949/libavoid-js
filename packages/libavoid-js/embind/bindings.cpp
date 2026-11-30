@@ -138,6 +138,8 @@ EMSCRIPTEN_BINDINGS(libavoid) {
         .function("printInfo", &Avoid::Router::printInfo)
         .function("setRoutingParameter", &Avoid::Router::setRoutingParameter)
         .function("setRoutingOption", &Avoid::Router::setRoutingOption)
+        .function("routingParameter", &Avoid::Router::routingParameter)
+        .function("routingOption", &Avoid::Router::routingOption)
         .function("deleteShape", &Avoid::Router::deleteShape, allow_raw_pointers())
         .function("deleteJunction", &Avoid::Router::deleteJunction, allow_raw_pointers())
         .function("deleteConnector", &Avoid::Router::deleteConnector, allow_raw_pointers())
@@ -217,6 +219,16 @@ EMSCRIPTEN_BINDINGS(libavoid) {
         .function("hasValidRoute", &Avoid::ConnRef::hasValidRoute)
         .function("hasCrossingObstacles", &Avoid::ConnRef::hasCrossingObstacles)
         .function("_setCallback", &setCallback)
+        .function("_setFixedRoute", optional_override([](Avoid::ConnRef& conn, const val& coords) {
+            Avoid::PolyLine route = polygonFromCoords(coords);
+            conn.setFixedRoute(route);
+        }))
+        .function("_setFixedExistingRoute", &Avoid::ConnRef::setFixedExistingRoute)
+        .function("_routeSize", optional_override([](const Avoid::ConnRef& conn) {
+            return conn.route().size();
+        }))
+        .function("hasFixedRoute", &Avoid::ConnRef::hasFixedRoute)
+        .function("clearFixedRoute", &Avoid::ConnRef::clearFixedRoute)
         .function("_setEndPoint", optional_override([](Avoid::ConnRef& conn, bool isSource, double x, double y, unsigned int directions) {
             setEnd(conn, isSource, Avoid::ConnEnd(Avoid::Point(x, y), directions));
         }))
