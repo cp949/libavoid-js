@@ -40,7 +40,7 @@ export async function loadAvoid(build) {
  */
 export function bindingTest(build) {
   return test.extend({
-    // eslint-disable-next-line no-empty-pattern -- Vitest requires a destructuring pattern.
+    // oxlint-disable-next-line no-empty-pattern -- Vitest fixture는 구조 분해 pattern을 요구한다.
     Avoid: async ({}, use) => {
       await use(await loadAvoid(build));
     },

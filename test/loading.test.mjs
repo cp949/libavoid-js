@@ -8,6 +8,7 @@ import { IS_BROWSER } from "./helpers.mjs";
 // libavoid.wasm compiled once per file. A WebAssembly.Module is immutable, so
 // tests can share it.
 const test = it.extend({
+  // oxlint-disable-next-line no-empty-pattern -- Vitest fixture는 구조 분해 pattern을 요구한다.
   wasmModule: [async ({}, use) => use(await WebAssembly.compile(await readWasm())), { scope: "file" }],
 });
 

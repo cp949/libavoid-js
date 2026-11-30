@@ -19,6 +19,10 @@
   ],
   "scripts": {
     "build": "node build.cjs",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
+    "lint:fix": "npm run lint -- --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "full-rebuild": "python tools/generate.py && npm run build",
     "api-docs": "typedoc",
     "test": "vitest run",
@@ -41,12 +45,14 @@
   },
   "homepage": "https://github.com/Aksem/libavoid-js",
   "devDependencies": {
-    "@vitest/browser-playwright": "^5.1.0",
+    "@vitest/browser-playwright": "^5.1.2",
     "esbuild": "^0.28.2",
     "esbuild-plugin-copy": "^2.1.1",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "playwright": "^1.65.0",
     "typedoc": "^0.28.20",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }

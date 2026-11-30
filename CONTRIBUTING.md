@@ -23,6 +23,8 @@ suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/
 
 4. `npm run leakcheck` checks for memory leaks: it builds an AddressSanitizer variant of the module, runs the scenarios in `tools/leakcheck/scenarios.mjs` through the public API with LeakSanitizer, and checks with forced garbage collection that the JS side releases callbacks and handles. Also runs in CI.
 
+5. `npm run lint` lints with [oxlint](https://oxc.rs/docs/guide/usage/linter) and fails on warnings. `npm run format` formats the JS and TS sources with [oxfmt](https://oxc.rs/docs/guide/usage/formatter), and `npm run format:check` only reports unformatted files. Generated files are excluded in `.oxlintrc.json` and `.oxfmtrc.json`. CI does not run these two checks.
+
 ### libavoid sources and patches
 
 `tools/generate.py` compiles `build/adaptagrams`: the adaptagrams tag in
