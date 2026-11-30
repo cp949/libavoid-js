@@ -46,7 +46,10 @@
     "url": "git+https://github.com/cp949/libavoid-js.git",
     "directory": "packages/libavoid-js"
   },
-  "author": "Vladyslav Hnatiuk",
+  "author": "cp949",
+  "contributors": [
+    "Vladyslav Hnatiuk"
+  ],
   "license": "LGPL-2.1-or-later",
   "bugs": {
     "url": "https://github.com/Aksem/libavoid-js/issues"
