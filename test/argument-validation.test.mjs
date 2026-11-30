@@ -17,3 +17,75 @@ describe.each(BUILDS)("$name build: Router flags", (build) => {
     router.delete();
   });
 });
+
+describe.each(BUILDS)("$name build: 객체 id", (build) => {
+  const it = bindingTest(build);
+  const SQUARE = { x: 0, y: 0, width: 10, height: 10 };
+  const FAR = { x: 100, y: 0, width: 10, height: 10 };
+  const USED = /options.id 5 is already used/;
+  const MAX_ID = 2 ** 31 - 1;
+
+  it("같은 transaction의 중복 id는 거부한다", ({ newRouter }) => {
+    const router = newRouter();
+    router.addShape(SQUARE, { id: 5 });
+
+    expect(() => router.addShape(FAR, { id: 5 })).toThrow(USED);
+  });
+
+  it("처리된 객체의 id는 종류가 달라도 다시 쓸 수 없다", ({ newRouter }) => {
+    const router = newRouter();
+    router.addShape(SQUARE, { id: 5 });
+    router.processTransaction();
+
+    expect(() => router.addJunction({ x: 50, y: 50 }, { id: 5 })).toThrow(USED);
+    expect(() => router.addConnector({ x: 0, y: 50 }, { x: 90, y: 50 }, { id: 5 })).toThrow(USED);
+  });
+
+  it("자동 id와 겹치는 명시 id는 거부한다", ({ newRouter }) => {
+    const router = newRouter();
+    const id = router.addShape(SQUARE).id();
+
+    expect(() => router.addShape(FAR, { id })).toThrow(/already used/);
+  });
+
+  it("삭제 대기 중인 shape의 id는 처리 전까지 쓸 수 없다", ({ newRouter }) => {
+    const router = newRouter();
+    const shape = router.addShape(SQUARE, { id: 5 });
+    router.processTransaction();
+    shape.delete();
+
+    expect(() => router.addShape(FAR, { id: 5 })).toThrow(USED);
+
+    router.processTransaction();
+    expect(router.addShape(FAR, { id: 5 }).id()).toBe(5);
+    expect(router.processTransaction()).toBe(true);
+  });
+
+  it("삭제한 connector의 id는 바로 다시 쓸 수 있다", ({ newRouter }) => {
+    const router = newRouter();
+    const conn = router.addConnector({ x: 0, y: 50 }, { x: 90, y: 50 }, { id: 5 });
+    router.processTransaction();
+    conn.delete();
+
+    expect(router.addConnector({ x: 0, y: 60 }, { x: 90, y: 60 }, { id: 5 }).id()).toBe(5);
+    expect(router.processTransaction()).toBe(true);
+  });
+
+  it("거부된 호출은 객체를 만들지 않고 router마다 id는 따로다", ({ newRouter }) => {
+    const router = newRouter();
+    router.addShape(SQUARE, { id: 5 });
+    expect(() => router.addShape(FAR, { id: 5 })).toThrow(USED);
+
+    expect(router.addShape(FAR).id()).toBe(6);
+    expect(newRouter().addShape(SQUARE, { id: 5 }).id()).toBe(5);
+  });
+
+  it("상한 id 다음의 자동 id는 상한보다 크다", ({ newRouter }) => {
+    const router = newRouter();
+    router.addShape(SQUARE, { id: MAX_ID });
+    router.processTransaction();
+
+    expect(router.addShape(FAR).id()).toBe(MAX_ID + 1);
+    expect(router.processTransaction()).toBe(true);
+  });
+});

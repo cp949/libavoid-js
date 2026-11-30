@@ -191,8 +191,11 @@ export interface Handle {
 /** Options of the `add*` methods. */
 export interface AddOptions {
   /**
-   * Id of the new object, returned by its `id()`. Must be unique within the
-   * router. 0 (the default) assigns a new unique id.
+   * Id of the new object, returned by its `id()`: 0 (the default) assigns a
+   * new unique id, otherwise an integer up to 2^31 - 1 that no other shape,
+   * junction or connector of the router uses. A deleted shape or junction
+   * keeps its id until the next processTransaction(). The add* method throws
+   * for an id that is out of range or in use.
    */
   readonly id?: number;
 }

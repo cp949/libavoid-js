@@ -20,6 +20,10 @@ group: Releases
   the last `processTransaction()` aborted the module. It now throws.
 - `new Router(flags)` with no RouterFlag bit aborted the module. `flags` other
   than 1, 2 or 3 now throw.
+- Reusing the id of another object aborted the module, or, within one
+  transaction, silently created two objects with the same id. It now throws.
+- **Breaking:** `options.id` is limited to 2^31 - 1 (was 2^32 - 1). With the
+  highest id, the next assigned id overflowed to 0.
 
 ## 0.5.0 (2026-11-26)
 

@@ -3440,9 +3440,13 @@ function createRouterStates() {
             // 아직 처리되지 않은 connector 끝 변경.
             // connector -> { source, destination }, 값은 연결 대상(shape, junction) 또는 null.
             pendingEnds: /* @__PURE__ */ new Map(),
+            // libavoid가 아직 갖고 있는 객체의 id(shape, junction, connector 공용).
+            usedIds: /* @__PURE__ */ new Set(),
+            // 삭제 대기 중인 shape, junction의 id. 다음 처리에서 해제된다.
+            retiringIds: [],
             // 실행 중인 processTransaction()마다 하나. 콜백이 던진 첫 예외를 담는다.
             frames: [],
-            // 처리 중에 삭제를 요청받은 connector. 처리가 끝나면 해제한다.
+            // 처리 중에 삭제를 요청받은 { connector, id }. 처리가 끝나면 해제한다.
             deferredDeletes: []
           }
         );
@@ -3457,7 +3461,7 @@ function createRouterStates() {
 
 // src/api.js
 var CONN_DIR_ALL = 15;
-var MAX_UINT32 = 4294967295;
+var MAX_ID = 2147483647;
 var MAX_PIN_CLASS_ID = 2147483647 - 1;
 var ENUM_PARAMETERS = [
   ["Router", "setRoutingParameter", "RoutingParameter"],
@@ -3579,7 +3583,7 @@ function directionsOf(value, name, context) {
 function idOption(options, context) {
   if (options === void 0) return 0;
   requireObject(options, "options", context);
-  return options.id === void 0 ? 0 : integerIn(options.id, 0, MAX_UINT32, "options.id", context);
+  return options.id === void 0 ? 0 : integerIn(options.id, 0, MAX_ID, "options.id", context);
 }
 function pointArgs(point, name, context) {
   requireObject(point, name, context);
@@ -3654,8 +3658,23 @@ function installRouter(avoid, ownership, states) {
       }
     }
   };
-  const deleteRawConnector = (router, state, connector) => {
+  const newIdOption = (router, options, context) => {
+    const id = idOption(options, context);
+    if (id !== 0 && states.of(router).usedIds.has(id)) {
+      throw new Error(
+        `${context}: options.id ${id} is already used by another object of this router (a deleted shape or junction keeps its id until processTransaction())`
+      );
+    }
+    return id;
+  };
+  const register = (router, handle) => {
+    ownership.add(router, handle);
+    states.of(router).usedIds.add(handle.id());
+    return handle;
+  };
+  const deleteRawConnector = (router, state, { connector, id }) => {
     raw.deleteConnector.call(router, connector);
+    state.usedIds.delete(id);
     state.pendingEnds.delete(connector);
   };
   const pointCounts = /* @__PURE__ */ new WeakMap();
@@ -3679,6 +3698,7 @@ function installRouter(avoid, ownership, states) {
       const state = states.of(this);
       state.pendingAdds.clear();
       state.pendingEnds.clear();
+      for (const id of state.retiringIds.splice(0)) state.usedIds.delete(id);
       const frame = { thrown: false, error: void 0 };
       state.frames.push(frame);
       let changed;
@@ -3693,10 +3713,10 @@ function installRouter(avoid, ownership, states) {
     },
     addShape(shape, options) {
       const context = "Router.addShape";
-      const id = idOption(options, context);
+      const id = newIdOption(this, options, context);
       const created = Array.isArray(shape) ? this._addShapePoly(polygonCoords(shape, 3, context), id) : this._addShapeRect(...rectArgs(shape, "shape", context), id);
       pointCounts.set(created, Array.isArray(shape) ? shape.length : 4);
-      return markPending(this, ownership.add(this, created));
+      return markPending(this, register(this, created));
     },
     moveShape(shape, rectOrPointsOrDx, dy) {
       const context = "Router.moveShape";
@@ -3718,13 +3738,14 @@ function installRouter(avoid, ownership, states) {
       owned(this, shape, ShapeRef, "shape", context);
       requireNotPending(this, shape, "shape", context);
       requireNotPendingTarget(this, shape, "shape", context);
+      states.of(this).retiringIds.push(shape.id());
       raw.deleteShape.call(this, shape);
       ownership.remove(shape);
     },
     addJunction(position, options) {
       const context = "Router.addJunction";
-      const id = idOption(options, context);
-      return markPending(this, ownership.add(this, this._addJunction(...pointArgs(position, "position", context), id)));
+      const id = newIdOption(this, options, context);
+      return markPending(this, register(this, this._addJunction(...pointArgs(position, "position", context), id)));
     },
     moveJunction(junction, pointOrDx, dy) {
       const context = "Router.moveJunction";
@@ -3740,6 +3761,7 @@ function installRouter(avoid, ownership, states) {
       owned(this, junction, JunctionRef, "junction", context);
       requireNotPending(this, junction, "junction", context);
       requireNotPendingTarget(this, junction, "junction", context);
+      states.of(this).retiringIds.push(junction.id());
       raw.deleteJunction.call(this, junction);
       ownership.remove(junction);
     },
@@ -3747,8 +3769,8 @@ function installRouter(avoid, ownership, states) {
       const context = "Router.addConnector";
       const src = connEndOf(avoid, ownership, this, source, "source", context);
       const dst = connEndOf(avoid, ownership, this, destination, "destination", context);
-      const id = idOption(options, context);
-      const conn = ownership.add(this, this._addConnector(id));
+      const id = newIdOption(this, options, context);
+      const conn = register(this, this._addConnector(id));
       const state = states.of(this);
       applyConnEnd(state, conn, src, true);
       applyConnEnd(state, conn, dst, false);
@@ -3757,17 +3779,18 @@ function installRouter(avoid, ownership, states) {
     deleteConnector(connector) {
       owned(this, connector, ConnRef, "connector", "Router.deleteConnector");
       const state = states.of(this);
+      const deletion = { connector, id: connector.id() };
       if (state.frames.length > 0) {
-        state.deferredDeletes.push(connector);
+        state.deferredDeletes.push(deletion);
       } else {
-        deleteRawConnector(this, state, connector);
+        deleteRawConnector(this, state, deletion);
       }
       ownership.remove(connector);
     }
   });
   function flushDeferredDeletes(router, state) {
-    for (const connector of state.deferredDeletes.splice(0)) {
-      deleteRawConnector(router, state, connector);
+    for (const deletion of state.deferredDeletes.splice(0)) {
+      deleteRawConnector(router, state, deletion);
     }
   }
   function deleteRouter() {

@@ -15,9 +15,13 @@ export function createRouterStates() {
             // 아직 처리되지 않은 connector 끝 변경.
             // connector -> { source, destination }, 값은 연결 대상(shape, junction) 또는 null.
             pendingEnds: new Map(),
+            // libavoid가 아직 갖고 있는 객체의 id(shape, junction, connector 공용).
+            usedIds: new Set(),
+            // 삭제 대기 중인 shape, junction의 id. 다음 처리에서 해제된다.
+            retiringIds: [],
             // 실행 중인 processTransaction()마다 하나. 콜백이 던진 첫 예외를 담는다.
             frames: [],
-            // 처리 중에 삭제를 요청받은 connector. 처리가 끝나면 해제한다.
+            // 처리 중에 삭제를 요청받은 { connector, id }. 처리가 끝나면 해제한다.
             deferredDeletes: [],
           }),
         );

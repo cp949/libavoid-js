@@ -17,7 +17,9 @@ import { Point, Rect, coordsFromPoints, finite, pointsFromCoords, rectFromBox } 
 import { createRouterStates } from "./router-state.js";
 
 const CONN_DIR_ALL = 15;
-const MAX_UINT32 = 0xffffffff;
+// Highest id a caller may pass. libavoid assigns "highest id so far + 1" as an
+// unsigned 32 bit number, so the range above stays free for assigned ids.
+const MAX_ID = 0x7fffffff;
 // Pin class ids: libavoid asserts > 0 and != CONNECTIONPIN_UNSET (INT_MAX).
 // CONNECTIONPIN_CENTRE (INT_MAX - 1) is allowed: code generated from
 // libavoid's debug output uses it (e.g. examples/benchmark.js).
@@ -172,7 +174,7 @@ function directionsOf(value, name, context) {
 function idOption(options, context) {
   if (options === undefined) return 0;
   requireObject(options, "options", context);
-  return options.id === undefined ? 0 : integerIn(options.id, 0, MAX_UINT32, "options.id", context);
+  return options.id === undefined ? 0 : integerIn(options.id, 0, MAX_ID, "options.id", context);
 }
 
 function pointArgs(point, name, context) {
@@ -269,8 +271,26 @@ function installRouter(avoid, ownership, states) {
       }
     }
   };
-  const deleteRawConnector = (router, state, connector) => {
+  // libavoid는 이미 쓰는 id를 assert로 거부한다. 같은 transaction의 중복은
+  // assert 없이 통과해 id가 겹친다.
+  const newIdOption = (router, options, context) => {
+    const id = idOption(options, context);
+    if (id !== 0 && states.of(router).usedIds.has(id)) {
+      throw new Error(
+        `${context}: options.id ${id} is already used by another object of this router ` +
+          "(a deleted shape or junction keeps its id until processTransaction())",
+      );
+    }
+    return id;
+  };
+  const register = (router, handle) => {
+    ownership.add(router, handle);
+    states.of(router).usedIds.add(handle.id());
+    return handle;
+  };
+  const deleteRawConnector = (router, state, { connector, id }) => {
     raw.deleteConnector.call(router, connector);
+    state.usedIds.delete(id);
     // libavoid가 이 connector의 대기 중인 변경도 함께 버린다.
     state.pendingEnds.delete(connector);
   };
@@ -302,6 +322,8 @@ function installRouter(avoid, ownership, states) {
       // raw 호출 전에 비운다. 콜백에서 추가한 객체는 다음 transaction에 속한다.
       state.pendingAdds.clear();
       state.pendingEnds.clear();
+      // 삭제 대기 중인 객체는 콜백이 실행되기 전에 해제된다.
+      for (const id of state.retiringIds.splice(0)) state.usedIds.delete(id);
       const frame = { thrown: false, error: undefined };
       state.frames.push(frame);
       let changed;
@@ -317,12 +339,12 @@ function installRouter(avoid, ownership, states) {
 
     addShape(shape, options) {
       const context = "Router.addShape";
-      const id = idOption(options, context);
+      const id = newIdOption(this, options, context);
       const created = Array.isArray(shape)
         ? this._addShapePoly(polygonCoords(shape, 3, context), id)
         : this._addShapeRect(...rectArgs(shape, "shape", context), id);
       pointCounts.set(created, Array.isArray(shape) ? shape.length : 4);
-      return markPending(this, ownership.add(this, created));
+      return markPending(this, register(this, created));
     },
 
     moveShape(shape, rectOrPointsOrDx, dy) {
@@ -346,14 +368,15 @@ function installRouter(avoid, ownership, states) {
       owned(this, shape, ShapeRef, "shape", context);
       requireNotPending(this, shape, "shape", context);
       requireNotPendingTarget(this, shape, "shape", context);
+      states.of(this).retiringIds.push(shape.id());
       raw.deleteShape.call(this, shape);
       ownership.remove(shape);
     },
 
     addJunction(position, options) {
       const context = "Router.addJunction";
-      const id = idOption(options, context);
-      return markPending(this, ownership.add(this, this._addJunction(...pointArgs(position, "position", context), id)));
+      const id = newIdOption(this, options, context);
+      return markPending(this, register(this, this._addJunction(...pointArgs(position, "position", context), id)));
     },
 
     moveJunction(junction, pointOrDx, dy) {
@@ -371,6 +394,7 @@ function installRouter(avoid, ownership, states) {
       owned(this, junction, JunctionRef, "junction", context);
       requireNotPending(this, junction, "junction", context);
       requireNotPendingTarget(this, junction, "junction", context);
+      states.of(this).retiringIds.push(junction.id());
       raw.deleteJunction.call(this, junction);
       ownership.remove(junction);
     },
@@ -380,8 +404,8 @@ function installRouter(avoid, ownership, states) {
       // Validate everything before creating anything.
       const src = connEndOf(avoid, ownership, this, source, "source", context);
       const dst = connEndOf(avoid, ownership, this, destination, "destination", context);
-      const id = idOption(options, context);
-      const conn = ownership.add(this, this._addConnector(id));
+      const id = newIdOption(this, options, context);
+      const conn = register(this, this._addConnector(id));
       const state = states.of(this);
       applyConnEnd(state, conn, src, true);
       applyConnEnd(state, conn, dst, false);
@@ -393,18 +417,19 @@ function installRouter(avoid, ownership, states) {
       const state = states.of(this);
       // libavoid는 라우팅 뒤에 connector 목록을 순회하며 콜백을 부른다. 그 사이에
       // 해제하면 해제된 connector에 접근하므로, 처리가 끝난 뒤에 해제한다.
+      const deletion = { connector, id: connector.id() };
       if (state.frames.length > 0) {
-        state.deferredDeletes.push(connector);
+        state.deferredDeletes.push(deletion);
       } else {
-        deleteRawConnector(this, state, connector);
+        deleteRawConnector(this, state, deletion);
       }
       ownership.remove(connector);
     },
   });
 
   function flushDeferredDeletes(router, state) {
-    for (const connector of state.deferredDeletes.splice(0)) {
-      deleteRawConnector(router, state, connector);
+    for (const deletion of state.deferredDeletes.splice(0)) {
+      deleteRawConnector(router, state, deletion);
     }
   }
 
