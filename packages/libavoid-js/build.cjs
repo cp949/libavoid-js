@@ -31,7 +31,7 @@ for (const build of builds) {
           resolveFrom: "cwd",
           assets: {
             from: ["./src/generated/libavoid.wasm"],
-            to: ["./dist", "./examples/dist"],
+            to: ["./dist"],
           },
           watch: true,
         }),
@@ -41,28 +41,14 @@ for (const build of builds) {
       fs.copyFile("./typings/libavoid.d.ts", `./dist/${build.entrypoint}.d.ts`, (err) => {
         if (err) throw err;
       });
-      fs.copyFile(
-        `./dist/${build.entrypoint}${build.extension}`,
-        `./examples/dist/${build.entrypoint}${build.extension}`,
-        (err) => {
-          if (err) throw err;
-        },
-      );
-      fs.copyFile(
-        `./dist/${build.entrypoint}${build.extension}.map`,
-        `./examples/dist/${build.entrypoint}${build.extension}.map`,
-        (err) => {
-          if (err) throw err;
-        },
-      );
     })
     .catch(() => process.exit(1));
 
   // debug
   esbuild
     .build({
-      entryPoints: ["examples/debug-src/index.js"],
-      outdir: "examples/debug-dist",
+      entryPoints: ["debug-src/index.js"],
+      outdir: "debug-dist",
       outExtension: {
         ".js": build.extension,
       },
@@ -76,8 +62,8 @@ for (const build of builds) {
         copy({
           resolveFrom: "cwd",
           assets: {
-            from: ["./examples/debug-src/generated/libavoid.wasm", "./examples/debug-src/generated/libavoid.wasm.map"],
-            to: ["./examples/debug-dist"],
+            from: ["./debug-src/generated/libavoid.wasm", "./debug-src/generated/libavoid.wasm.map"],
+            to: ["./debug-dist"],
           },
           watch: true,
         }),

@@ -1,8 +1,8 @@
-// `npm run leakcheck`: memory leak checks that do not fit the normal test run.
+// `pnpm leakcheck`: memory leak checks that do not fit the normal test run.
 //  1. C++ (LeakSanitizer): every scenario of scenarios.mjs in its own process
 //     against build/dist_sanitizer.
 //  2. JS (forced GC): gc-check.mjs, also against build/dist_sanitizer: that is
-//     the build `npm run leakcheck` has just made from the current bindings,
+//     the build `pnpm leakcheck` has just made from the current bindings,
 //     while src/generated may be stale.
 // The processes run in parallel. Exits with 1 if anything leaks, except
 // scenarios marked as known leaks.
@@ -15,7 +15,7 @@ import { scenarios } from "./scenarios.mjs";
 
 const here = (file) => fileURLToPath(new URL(file, import.meta.url));
 if (!existsSync(here("../../build/dist_sanitizer/libavoid.mjs"))) {
-  console.error("Sanitizer build missing: run `python tools/generate.py --sanitizer` (or `npm run leakcheck`).");
+  console.error("Sanitizer build missing: run `python tools/generate.py --sanitizer` (or `pnpm leakcheck`).");
   process.exit(2);
 }
 

@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // 생성물은 git이 추적하더라도 검사하지 않는다.
-  "ignorePatterns": ["dist/**", "examples/dist/**", "examples/debug-dist/**", "**/generated/**", "build/**"],
+  "ignorePatterns": ["**/dist/**", "**/debug-dist/**", "**/generated/**", "**/build/**"],
   "rules": {
     // 길이를 미리 정하는 new Array(n)을 의도해서 쓴다.
     "unicorn/no-new-array": "off"
@@ -14,7 +14,7 @@
     },
     {
       // test_2, test_3은 파일 끝의 호출 주석을 풀어 골라 실행한다.
-      "files": ["examples/benchmark.js"],
+      "files": ["apps/example-browser/benchmark.js"],
       "rules": { "no-unused-vars": "off" }
     }
   ]

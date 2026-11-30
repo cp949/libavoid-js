@@ -19,11 +19,7 @@
   ],
   "scripts": {
     "build": "node build.cjs",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
-    "lint:fix": "npm run lint -- --fix",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
-    "full-rebuild": "python tools/generate.py && npm run build",
+    "full-rebuild": "python tools/generate.py && pnpm build",
     "api-docs": "typedoc",
     "test": "vitest run",
     "test:node": "vitest run --project node",
@@ -32,7 +28,9 @@
     "bench": "vitest bench --project 'node (bench)' --reporter verbose",
     "bench:browser": "vitest bench --project 'browser (bench)' --reporter verbose",
     "build:sanitizer": "python tools/generate.py --sanitizer",
-    "leakcheck": "npm run build:sanitizer && node tools/leakcheck/run.mjs"
+    "leakcheck": "pnpm build:sanitizer && node tools/leakcheck/run.mjs",
+    "check-types": "tsc --noEmit",
+    "clean": "rm -rf api_docs_build .turbo"
   },
   "repository": {
     "type": "git",
@@ -48,8 +46,6 @@
     "@vitest/browser-playwright": "^5.1.2",
     "esbuild": "^0.28.2",
     "esbuild-plugin-copy": "^2.1.1",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
     "playwright": "^1.65.0",
     "typedoc": "^0.28.20",
     "typescript": "^5.9.3",

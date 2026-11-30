@@ -1,4 +1,4 @@
-// examples/debug-src/generated/libavoid.js
+// debug-src/generated/libavoid.js
 async function initAvoidModule(moduleArg = {}) {
   var Module = moduleArg;
   (function() {
@@ -4107,7 +4107,7 @@ var createAvoidLibObj = (initAvoid) => {
   };
 };
 
-// examples/debug-src/index.js
+// debug-src/index.js
 var AvoidLib = createAvoidLibObj(libavoid_default);
 export {
   AvoidLib

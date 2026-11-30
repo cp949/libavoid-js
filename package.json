@@ -1,0 +1,24 @@
+{
+  "name": "libavoid-js-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "check-types": "turbo run check-types",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
+    "lint:fix": "pnpm lint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "api-docs": "pnpm --filter ./packages/libavoid-js api-docs",
+    "full-rebuild": "pnpm --filter ./packages/libavoid-js full-rebuild",
+    "leakcheck": "pnpm --filter ./packages/libavoid-js leakcheck",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "turbo": "2.11.13"
+  }
+}

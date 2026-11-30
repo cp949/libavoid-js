@@ -21,7 +21,7 @@ const CONN_DIR_ALL = 15;
 const MAX_ID = 0x7fffffff;
 // Pin class ids: libavoid asserts > 0 and != CONNECTIONPIN_UNSET (INT_MAX).
 // CONNECTIONPIN_CENTRE (INT_MAX - 1) is allowed: code generated from
-// libavoid's debug output uses it (e.g. examples/benchmark.js).
+// libavoid's debug output uses it (e.g. apps/example-browser/benchmark.js).
 const MAX_PIN_CLASS_ID = 0x7fffffff - 1;
 
 // Methods whose first parameter is a libavoid enum: [class, method, enum].

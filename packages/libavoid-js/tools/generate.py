@@ -126,7 +126,7 @@ def compile(generated_sources_dir, dist_dir_name, debug=False, environment: Lite
 def compile_sanitizer(dist_dir_name='dist_sanitizer'):
   """
   Maintainer-only build with AddressSanitizer + LeakSanitizer for
-  `npm run leakcheck` (tools/leakcheck/). Node only, unoptimised enough for
+  `pnpm leakcheck` (tools/leakcheck/). Node only, unoptimised enough for
   readable reports; exports __lsan_do_recoverable_leak_check so JS can run a
   leak check after a scenario. Not shipped.
   """
@@ -165,7 +165,7 @@ def main():
   """
   parser = argparse.ArgumentParser(description='Build the libavoid-js wasm modules.')
   parser.add_argument('--sanitizer', action='store_true',
-                      help='only build the AddressSanitizer variant into build/dist_sanitizer (for npm run leakcheck)')
+                      help='only build the AddressSanitizer variant into build/dist_sanitizer (for pnpm leakcheck)')
   options = parser.parse_args()
 
   # build directory
@@ -193,9 +193,8 @@ def main():
     'dist_web',
     'dist_node',
     '../dist',
-    '../examples/dist',
-    '../examples/debug-src/generated',
-    '../examples/debug-dist',
+    '../debug-src/generated',
+    '../debug-dist',
     '../src/generated'
   ]
   for dir_to_delete in dirs_to_recreate:
@@ -213,12 +212,12 @@ def main():
   logger.info('Build debug version')
   output_dir = 'generated_debug'
   compile(output_dir, 'dist_debug', debug=True)
-  copyfile('dist_debug/libavoid.js', '../examples/debug-src/generated/libavoid.js')
-  copyfile('dist_debug/libavoid.wasm', '../examples/debug-src/generated/libavoid.wasm')
-  copyfile('dist_debug/libavoid.wasm.map', '../examples/debug-src/generated/libavoid.wasm.map')
+  copyfile('dist_debug/libavoid.js', '../debug-src/generated/libavoid.js')
+  copyfile('dist_debug/libavoid.wasm', '../debug-src/generated/libavoid.wasm')
+  copyfile('dist_debug/libavoid.wasm.map', '../debug-src/generated/libavoid.wasm.map')
   
   # logger.info('Build API documentation')
-  # execute_command('npm run api-docs', logger, '../')
+  # execute_command('pnpm api-docs', logger, '../')
 
   logger.info('Build production version for web')
   output_dir = 'generated_web'

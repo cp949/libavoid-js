@@ -3,14 +3,14 @@
   "printWidth": 120,
   // JS/TS 코드만 포맷한다. 생성물은 git이 추적하더라도 제외한다.
   "ignorePatterns": [
-    "dist/**",
-    "examples/dist/**",
-    "examples/debug-dist/**",
+    "**/dist/**",
+    "**/debug-dist/**",
     "**/generated/**",
-    "build/**",
+    "**/build/**",
     "**/*.md",
     "**/*.html",
     "**/*.yml",
+    "**/*.yaml",
     "**/*.json"
   ]
 }

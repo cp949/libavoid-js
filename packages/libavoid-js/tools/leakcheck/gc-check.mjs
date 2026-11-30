@@ -1,7 +1,7 @@
 // JS-side leak check, run with `node --expose-gc` (see run.mjs): callbacks held
 // by C++ (emval) and the adapter's ownership records must not keep objects
 // alive after they are deleted. Uses the sanitizer build like the scenarios:
-// it is the one `npm run leakcheck` rebuilds from the current bindings, while
+// it is the one `pnpm leakcheck` rebuilds from the current bindings, while
 // src/generated may be stale.
 import { createAvoidLibObj } from "../../src/common.js";
 

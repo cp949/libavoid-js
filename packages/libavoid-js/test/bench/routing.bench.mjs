@@ -1,12 +1,12 @@
-// Routing performance benchmarks (port of examples/benchmark2.js).
+// Routing performance benchmarks (port of apps/example-browser/benchmark2.js).
 //
-// Run with `npm run bench` (or `npx vitest bench --project "node (bench)"`).
-// Vitest picks up *.bench.mjs files only in bench mode; `npm test` ignores them.
+// Run with `pnpm bench` (or `pnpm exec vitest bench --project "node (bench)"`).
+// Vitest picks up *.bench.mjs files only in bench mode; `pnpm test` ignores them.
 import { beforeAll, test } from "vitest";
 import { BUILDS, loadAvoid } from "../helpers.mjs";
 
 const SHAPE_SIZE = 120;
-// Top-left corners of the shapes from examples/benchmark2.js.
+// Top-left corners of the shapes from apps/example-browser/benchmark2.js.
 const SHAPES = [
   [0, 680],
   [320, 1055],
@@ -56,11 +56,11 @@ beforeAll(async () => {
 
 // processTransaction() cost grows steeply with the scene (dist build, Node 22):
 // ~60 ms for 100 connectors, ~1.6 s for 225 and ~39 s for the full
-// examples/benchmark2.js scene (450), so iteration budgets are kept small.
+// apps/example-browser/benchmark2.js scene (450), so iteration budgets are kept small.
 const CASES = [
   { shapes: 10, connsPerPair: 1, iterations: 10, warmupIterations: 2 },
   { shapes: 15, connsPerPair: 1, iterations: 5, warmupIterations: 1 },
-  // examples/benchmark2.js
+  // apps/example-browser/benchmark2.js
   { shapes: 15, connsPerPair: 2, iterations: 3, warmupIterations: 0, timeout: 300_000 },
 ];
 
