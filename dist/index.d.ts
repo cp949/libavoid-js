@@ -248,6 +248,10 @@ export interface Router extends Handle {
    * processTransaction().
    *
    * @throws TypeError or RangeError if `option` is not a RoutingOption value.
+   * @throws Error when turning on
+   *   `improveHyperedgeRoutesMovingAddingAndDeletingJunctions`, which is not
+   *   supported: libavoid would add and delete junctions and connectors that
+   *   the JS objects know nothing about.
    * @remarks libavoid: each option, with its default, is documented on
    * libavoid's `RoutingOption` enum.
    */
@@ -407,11 +411,6 @@ export interface JunctionRef extends Obstacle {
    * default), the router may suggest a better position while improving
    * hyperedge routes; see recommendedPosition(). Takes effect at the next
    * processTransaction().
-   *
-   * @remarks libavoid: ignored for hyperedge improvement when the
-   * `improveHyperedgeRoutesMovingAddingAndDeletingJunctions` option is on and
-   * keeping the junction would give a confusing topology (e.g. two overlapping
-   * junctions joined by a zero-length connector).
    */
   setPositionFixed(fixed: boolean): void;
   /** Whether the junction's position is fixed; see setPositionFixed(). */

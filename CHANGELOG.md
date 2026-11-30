@@ -24,6 +24,10 @@ group: Releases
   transaction, silently created two objects with the same id. It now throws.
 - **Breaking:** `options.id` is limited to 2^31 - 1 (was 2^32 - 1). With the
   highest id, the next assigned id overflowed to 0.
+- **Breaking:** turning on the routing option
+  `improveHyperedgeRoutesMovingAddingAndDeletingJunctions` now throws. libavoid
+  adds and deletes objects itself with it, which the JS objects did not follow;
+  some diagrams aborted the module.
 
 ## 0.5.0 (2026-11-26)
 

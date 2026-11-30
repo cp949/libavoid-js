@@ -41,6 +41,7 @@ export function installApi(avoid) {
   avoid.Point = Point;
   avoid.Rect = Rect;
   installEnumArgumentChecks(avoid);
+  installUnsupportedOptionCheck(avoid);
   const ownership = createOwnership();
   const states = createRouterStates();
   installRouter(avoid, ownership, states);
@@ -231,6 +232,25 @@ function installEnumArgumentChecks(avoid) {
   avoid.Router.prototype.setRoutingParameter = function (parameter, value) {
     finite(value, "value", "Router.setRoutingParameter");
     return setRoutingParameter.call(this, parameter, value);
+  };
+}
+
+// 이 옵션을 켜면 libavoid가 라우팅 중에 junction과 connector를 추가, 삭제한다.
+// JS의 ownership과 id 목록은 그 변경을 알지 못해 handle이 해제된 객체를 가리키고,
+// 일부 도면에서는 abort한다.
+function installUnsupportedOptionCheck(avoid) {
+  const proto = avoid.Router.prototype;
+  const setRoutingOption = proto.setRoutingOption;
+  const unsupported = avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions;
+  proto.setRoutingOption = function (option, value) {
+    if (option === unsupported && value) {
+      throw new Error(
+        "Router.setRoutingOption: improveHyperedgeRoutesMovingAddingAndDeletingJunctions is not " +
+          "supported, libavoid-js cannot track the objects it adds and deletes. " +
+          "Use improveHyperedgeRoutesMovingJunctions.",
+      );
+    }
+    return setRoutingOption.call(this, option, value);
   };
 }
 

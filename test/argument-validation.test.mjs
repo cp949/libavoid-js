@@ -89,3 +89,19 @@ describe.each(BUILDS)("$name build: 객체 id", (build) => {
     expect(router.processTransaction()).toBe(true);
   });
 });
+
+describe.each(BUILDS)("$name build: routing 옵션", (build) => {
+  const it = bindingTest(build);
+
+  // 켜면 libavoid가 junction과 connector를 스스로 추가, 삭제하는데 JS handle에는
+  // 반영되지 않는다. 같은 좌표의 junction 둘이 연결된 도면에서는 abort했다.
+  it("객체를 추가·삭제하는 hyperedge 옵션은 켤 수 없다", ({ Avoid, newRouter }) => {
+    const router = newRouter(Avoid.RouterFlag.OrthogonalRouting);
+    const option = Avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions;
+
+    expect(() => router.setRoutingOption(option, true)).toThrow(
+      /Router.setRoutingOption: .*not supported/,
+    );
+    router.setRoutingOption(option, false);
+  });
+});
