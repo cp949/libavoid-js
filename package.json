@@ -11,9 +11,9 @@
     "lint:fix": "pnpm lint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "api-docs": "pnpm --filter ./packages/libavoid-js api-docs",
-    "full-rebuild": "pnpm --filter ./packages/libavoid-js full-rebuild",
-    "leakcheck": "pnpm --filter ./packages/libavoid-js leakcheck",
+    "api-docs": "pnpm --filter @cp949/libavoid-js api-docs",
+    "full-rebuild": "pnpm --filter @cp949/libavoid-js full-rebuild",
+    "leakcheck": "pnpm --filter @cp949/libavoid-js leakcheck",
     "clean": "turbo run clean"
   },
   "devDependencies": {

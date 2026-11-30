@@ -621,7 +621,7 @@ export interface AvoidLibType {
    * @param wasm `libavoid.wasm` as a path or URL to fetch, or as an already
    *   compiled `WebAssembly.Module` to only instantiate. Omit it if the file is
    *   served next to the JS bundle or your bundler emits it. A module must be
-   *   the `libavoid-js/libavoid.wasm` of the same libavoid-js version.
+   *   the `@cp949/libavoid-js/libavoid.wasm` of the same package version.
    * @throws TypeError if `wasm` is none of these.
    */
   load(wasm?: string | URL | WebAssembly.Module): Promise<void>;

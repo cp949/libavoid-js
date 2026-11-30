@@ -17,7 +17,7 @@ import {
   type Router,
   type ShapeConnectionPin,
   type ShapeRef,
-} from "libavoid-js";
+} from "@cp949/libavoid-js";
 
 declare const Avoid: Avoid;
 

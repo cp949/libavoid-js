@@ -1,5 +1,8 @@
 {
   "name": "example-browser",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@cp949/libavoid-js": "workspace:*"
+  }
 }

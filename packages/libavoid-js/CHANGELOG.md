@@ -7,6 +7,11 @@ group: Releases
 
 ## Unreleased
 
+### Changed
+
+- **Breaking:** this fork is published as `@cp949/libavoid-js`. Change imports,
+  including `libavoid-js/libavoid.wasm`, to the new name.
+
 ### Removed
 
 - **Breaking:** `JunctionRef.addPin` and the `JunctionPinOptions` type.

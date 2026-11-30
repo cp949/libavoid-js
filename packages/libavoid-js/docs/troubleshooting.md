@@ -14,14 +14,14 @@ If your bundler or server puts the wasm somewhere else, pass its URL:
 await AvoidLib.load('/assets/libavoid.wasm');
 ```
 
-The file to serve is `node_modules/libavoid-js/dist/libavoid.wasm`.
+The file to serve is `node_modules/@cp949/libavoid-js/dist/libavoid.wasm`.
 
 ## `RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): expected magic word ...`
 
 The `libavoid.wasm` the browser received is not a valid wasm file, typically an
 HTML error page or a file mangled by a dev server. Check in the Network tab of
 the browser that it is downloaded without errors and that its size is the same
-as that of the [libavoid.wasm file](https://github.com/Aksem/libavoid-js/blob/master/dist/libavoid.wasm).
+as that of the [libavoid.wasm file](https://github.com/cp949/libavoid-js/blob/master/packages/libavoid-js/dist/libavoid.wasm).
 
 ## WebAssembly may not be compiled
 
@@ -33,17 +33,17 @@ The environment does not allow compiling WebAssembly:
 - **Content Security Policy:** add `'wasm-unsafe-eval'` to its `script-src`
   directive. It allows compiling WebAssembly, not `eval()` of JavaScript.
 - **A runtime that does not allow compiling WebAssembly, but compiles the
-  `.wasm` files you import:** import `libavoid-js/libavoid.wasm` and pass the
+  `.wasm` files you import:** import `@cp949/libavoid-js/libavoid.wasm` and pass the
   `WebAssembly.Module` you get to `load()`, which then only instantiates it:
 
   ```js
-  import wasmModule from "libavoid-js/libavoid.wasm";
-  import { AvoidLib } from "libavoid-js";
+  import wasmModule from "@cp949/libavoid-js/libavoid.wasm";
+  import { AvoidLib } from "@cp949/libavoid-js";
 
   await AvoidLib.load(wasmModule);
   ```
 
-  If TypeScript reports `Cannot find module 'libavoid-js/libavoid.wasm'` and
+  If TypeScript reports `Cannot find module '@cp949/libavoid-js/libavoid.wasm'` and
   your runtime's types do not declare `.wasm` imports, declare them yourself:
 
   ```ts
@@ -60,8 +60,9 @@ The environment does not allow compiling WebAssembly:
 
 ## The example does not work when opening `index.html`
 
-Browsers do not load wasm from `file://` URLs. Serve the directory with an
-HTTP server, e.g. `npx http-server examples`.
+Browsers do not load wasm from `file://` URLs; serve your files with an HTTP
+server. In this repository, run the browser example with
+`pnpm --filter example-browser dev`.
 
 ## A connector goes straight through shapes
 

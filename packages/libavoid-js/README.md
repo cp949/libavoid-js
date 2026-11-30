@@ -1,18 +1,23 @@
-# libavoid-js
+# @cp949/libavoid-js
+
+This is a fork of [Aksem/libavoid-js](https://github.com/Aksem/libavoid-js), published as
+`@cp949/libavoid-js`. The `libavoid-js` package on npm is released by upstream and does not
+include the changes of this fork, listed in the [changelog](CHANGELOG.md).
 
 JavaScript and TypeScript port of [libavoid](https://www.adaptagrams.org/documentation/libavoid.html),
 the C++ library for object-avoiding connector routing in diagrams, compiled to
 WebAssembly. It routes connectors (edges) around shapes, as polylines or
 orthogonally, and updates the routes incrementally when shapes move.
 
-**[Documentation](https://aksem.github.io/libavoid-js/)** ·
-[API reference](https://aksem.github.io/libavoid-js/modules.html) ·
+[Connectors guide](docs/connectors.md) ·
+[Troubleshooting](docs/troubleshooting.md) ·
+[API typings](typings/libavoid.d.ts) ·
 [Changelog](CHANGELOG.md)
 
 ## Installation
 
 ```sh
-npm install libavoid-js
+npm install @cp949/libavoid-js
 ```
 
 The library works in both web browsers and Node.js: Chrome 93, Firefox 92,
@@ -23,7 +28,7 @@ Upgrading from 0.4.x or a 0.5 beta? See the [migration guide](docs/migration-0.5
 ## Quick start
 
 ```js
-import { AvoidLib } from 'libavoid-js';
+import { AvoidLib } from '@cp949/libavoid-js';
 
 await AvoidLib.load(); // optionally: AvoidLib.load('/path/to/libavoid.wasm')
 const Avoid = AvoidLib.getInstance();
@@ -61,7 +66,8 @@ rectangles and routes are plain JS values.
 - [Connectors](docs/connectors.md): transactions and callbacks, connector ends, pins, junctions.
 - [Troubleshooting](docs/troubleshooting.md)
 
-The full API reference is on the [documentation site](https://aksem.github.io/libavoid-js/).
+The full API reference is the documentation in the TypeScript typings,
+[typings/libavoid.d.ts](typings/libavoid.d.ts).
 
 ## Integrations
 
@@ -87,7 +93,7 @@ WebAssembly asset setup.
 
 ## Contributing and support
 
-Contributions are very welcome! Feel free to open a pull request, report a bug, suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/libavoid-js/issues). See [CONTRIBUTING.md](https://github.com/Aksem/libavoid-js/blob/master/CONTRIBUTING.md) for how to build, test and document the library.
+Contributions are very welcome! Feel free to open a pull request, report a bug, suggest a feature or ask a question in [GitHub Issues](https://github.com/Aksem/libavoid-js/issues). See [CONTRIBUTING.md](https://github.com/cp949/libavoid-js/blob/master/CONTRIBUTING.md) for how to build, test and document the library.
 
 Please keep in mind that libavoid-js is an open-source initiative that we work on in our free time. We read every issue and do our best to help, but we can't promise response times or deadlines for fixes and new features.
 
@@ -100,6 +106,15 @@ If you need something done within a fixed timeframe, or want dedicated help, pai
 - building new projects on top of libavoid-js.
 
 To discuss your needs, please get in touch using the contact details on the [maintainer's GitHub profile](https://github.com/Aksem).
+
+## Source code and license
+
+This package is licensed under LGPL-2.1-or-later. The WebAssembly module is compiled from
+libavoid with changes. The source of a published version is the `v<version>` tag of
+[this repository](https://github.com/cp949/libavoid-js/tags), in
+`packages/libavoid-js/`: the bindings (`embind/`), the build script (`tools/generate.py`)
+and the changes to libavoid (`tools/patches/`). The patches are applied to the tag `1.0.9`
+of [Aksem/adaptagrams](https://github.com/Aksem/adaptagrams).
 
 ## History
 

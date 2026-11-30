@@ -195,9 +195,17 @@ importers:
         specifier: 2.11.13
         version: 2.11.13
 
-  apps/example-browser: {}
+  apps/example-browser:
+    dependencies:
+      '@cp949/libavoid-js':
+        specifier: workspace:*
+        version: link:../../packages/libavoid-js
 
-  apps/example-node: {}
+  apps/example-node:
+    dependencies:
+      '@cp949/libavoid-js':
+        specifier: workspace:*
+        version: link:../../packages/libavoid-js
 
   packages/libavoid-js:
     devDependencies:

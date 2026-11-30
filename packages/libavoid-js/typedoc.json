@@ -1,6 +1,6 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "name": "libavoid-js",
+  "name": "@cp949/libavoid-js",
   "entryPoints": ["typings/libavoid.d.ts"],
   "out": "api_docs_build",
   "readme": "README.md",
@@ -9,8 +9,8 @@
   "navigation": { "includeGroups": true },
   "groupOrder": ["Guides", "Releases", "*"],
   "navigationLinks": {
-    "GitHub": "https://github.com/Aksem/libavoid-js",
-    "npm": "https://www.npmjs.com/package/libavoid-js"
+    "GitHub": "https://github.com/cp949/libavoid-js",
+    "npm": "https://www.npmjs.com/package/@cp949/libavoid-js"
   },
   "treatWarningsAsErrors": true
 }
