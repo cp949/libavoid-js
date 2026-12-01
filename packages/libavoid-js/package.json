@@ -18,7 +18,8 @@
     "./libavoid.wasm": "./dist/libavoid.wasm"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "publishConfig": {
     "access": "public",

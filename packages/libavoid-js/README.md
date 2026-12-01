@@ -104,8 +104,9 @@ libavoid-js는 직접 만든 다이어그램 renderer와 함께 쓰거나, 기�
 | musl (Emscripten libc의 일부) | wasm | MIT이며 다른 저작권 표기가 있는 부분을 따로 적음 (`system/lib/libc/musl/COPYRIGHT`) |
 | dlmalloc | wasm | public domain으로 공개했다는 표기와 CC0 1.0 링크 (`system/lib/dlmalloc.c` 머리말) |
 
-- 패키지에는 이 구성 요소들의 라이선스 원문과 고지가 들어 있지 않다. 패키지의 `LICENSE`는 LGPL 2.1 원문이다.
-- 이 표는 전체 목록이 아닐 수 있다. 각 구성 요소 안의 파일별 저작권 표기는 모두 확인하지 않았다.
+- 이 구성 요소들의 라이선스 원문과 고지, libavoid 파일 머리말의 출처 표기는 패키지의 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)에 있다. 패키지의 `LICENSE`는 LGPL 2.1 원문이다.
+- 앱을 배포할 때 이 파일이 번들 결과에 들어가는지는 앱의 build 설정에 달려 있다.
+- 구성 요소 목록은 release build의 linker trace로 확인했다. 각 구성 요소 안의 파일별 저작권 표기는 모두 확인하지 않았으므로 고지가 빠졌을 수 있다.
 
 ## 버전과 호환성
 

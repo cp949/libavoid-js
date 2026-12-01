@@ -49,7 +49,7 @@ Install the dependencies with `pnpm install`.
 
 6. `pnpm verify` runs lint, the format check, the type check, the tests, the build and the LICENSE check. CI runs it, so lint and format errors fail CI.
 
-7. `pnpm check:package` checks the packed package with publint and attw, and `pnpm check:consume` installs the tarball outside the workspace and routes a connector with it. `pnpm check:bundlers` bundles the tarball with webpack, Vite and esbuild and routes a connector in Chromium. All three use the current `dist`. `pnpm check:license` checks that the package ships the `LICENSE` of the repository root.
+7. `pnpm check:package` checks the packed package with publint and attw, and `pnpm check:consume` installs the tarball outside the workspace and routes a connector with it. `pnpm check:bundlers` bundles the tarball with webpack, Vite and esbuild and routes a connector in Chromium. All three use the current `dist`. `pnpm check:license` checks that the package ships the `LICENSE` of the repository root and `THIRD-PARTY-NOTICES.txt`. It does not check the content of the notices. When you change `EMSDK_IMAGE`, compare `packages/libavoid-js/THIRD-PARTY-NOTICES.txt` and the component table in the package README with the license files in the new image and with the libraries that the release build links (add `-Wl,-t` to the `em++` command to list them).
 
 8. `pnpm clean` removes the package's Turborepo logs. It keeps `dist` and `debug-dist`, which are committed. It also keeps the Turborepo cache: set `TURBO_FORCE=true` to run a task without it.
 

@@ -61,6 +61,7 @@ vitest의 기능 시험 밖에서 도는 검사의 범위와 규칙이다. 테�
 
 - 실행: `pnpm check:license`. `verify`가 돌린다.
 - 위치: `scripts/check-license.mjs`. 루트 `LICENSE`가 원본이다.
+- tarball에 `THIRD-PARTY-NOTICES.txt`가 있는지도 본다. 내용은 검사하지 않는다. `EMSDK_IMAGE`를 바꿀 때의 확인은 `CONTRIBUTING.md`에 있다.
 
 ## 성능 측정
 
