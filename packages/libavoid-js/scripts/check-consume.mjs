@@ -3,19 +3,18 @@
 //   `exports` 맵과 `dist`까지 소비자와 같은 경로로 지난다. 워크스페이스의 `src`나 `dist`는 거치지 않는다.
 // - vitest 없이 `node:assert`만 쓴다. 시험 도구의 Node 요구와 무관하게 matrix의 각 Node에서 돈다.
 // - 이 스크립트는 검사 대상을 만들지 않는다. `dist`가 없으면 먼저 `pnpm build`를 하라고 알리고 멈춘다.
-// - 기본은 현재 Node의 npm으로 pack한다. tarball 경로를 인자로 주면 pack을 건너뛰고 그 파일을 설치한다.
+// - 기본은 현재 Node의 npm으로 pack한다. tarball 경로를 인자로 주면 pack을 건너뛰고 그 파일을 설치한다(`pack-tarball.mjs`).
 //   CI는 Node 24에서 pack한 tarball을 Node 버전별로 소비한다.
-// - Node 경로만 검사한다. 브라우저 경로는 chromium 시험이 맡는다.
+// - Node 경로만 검사한다. 브라우저 경로는 chromium 시험과 `check-bundlers.mjs`가 맡는다.
 // - 사용: `node scripts/check-consume.mjs [tarball 경로]`.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PACKAGE_NAME = "@cp949/libavoid-js";
-const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
 // 임시 디렉터리로 복사된 자신을 검사 모드로 다시 실행하는 인자다.
 const RUN_FLAG = "--run-checks";
 const RUN_FILE = "consume-run.mjs";
@@ -23,18 +22,16 @@ const RUN_FILE = "consume-run.mjs";
 if (process.argv[2] === RUN_FLAG) {
   await runChecks();
 } else {
-  prepareAndRun();
+  await prepareAndRun();
 }
 
 /** tarball을 임시 디렉터리에 설치하고, 검사 모드의 자신을 그 디렉터리에서 실행한다. */
-function prepareAndRun() {
+async function prepareAndRun() {
   const tmp = mkdtempSync(join(tmpdir(), "libavoid-js-consume-"));
   try {
-    // 빈 인자는 pack으로 넘어가지 않고 실패한다. CI에서 tarball 경로 전달이 깨지면 matrix Node의 npm으로 몰래 pack하게 된다.
-    const argument = process.argv[2];
-    assert.ok(argument !== "", "tarball 경로 인자가 비었다");
-    const tarball = argument === undefined ? packTarball(tmp) : resolve(argument);
-    assert.ok(existsSync(tarball), `tarball이 없다: ${tarball}`);
+    // 정적 import는 쓰지 않는다. 임시 디렉터리로 복사한 자신에게는 이 모듈이 없다.
+    const { resolveTarball } = await import("./pack-tarball.mjs");
+    const tarball = resolveTarball(process.argv[2], tmp);
 
     writeFileSync(join(tmp, "package.json"), JSON.stringify({ name: "consume-check", private: true, type: "module" }));
     console.log(`Node ${process.version}, npm ${npmVersion()}`);
@@ -55,18 +52,6 @@ function prepareAndRun() {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
-}
-
-/** 패키지 디렉터리를 `npm pack`으로 묶고 tarball 경로를 돌려준다. */
-function packTarball(destination) {
-  assert.ok(existsSync(join(PACKAGE_DIR, "dist", "index.js")), "dist/index.js가 없다. 먼저 `pnpm build`를 실행한다.");
-  // --ignore-scripts: prepack 등이 빌드를 돌리거나 stdout JSON을 깨지 않게 한다.
-  const output = execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", destination], {
-    cwd: PACKAGE_DIR,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  return join(destination, JSON.parse(output)[0].filename);
 }
 
 function npmVersion() {

@@ -40,6 +40,7 @@
     "check:license": "node scripts/check-license.mjs",
     "check:package": "node scripts/check-package.mjs",
     "check:consume": "node scripts/check-consume.mjs",
+    "check:bundlers": "node scripts/check-bundlers.mjs",
     "prepublishOnly": "pnpm run build",
     "publish:npm": "bash scripts/publish-npm.sh"
   },
@@ -64,6 +65,8 @@
     "playwright": "^1.65.1",
     "publint": "0.3.25",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "webpack": "^5.113.0"
   }
 }

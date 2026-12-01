@@ -11,6 +11,12 @@ await AvoidLib.load('/assets/libavoid.wasm');
 
 The file to serve is `node_modules/@cp949/libavoid-js/dist/libavoid.wasm`.
 
+In a browser build where you call `AvoidLib.load()` without an argument:
+
+- **webpack 5:** emits the wasm as an asset; no configuration is needed.
+- **Vite:** `vite build` emits the wasm as an asset; no configuration is needed.
+- **esbuild:** does not emit the wasm. With `format: "esm"`, copy the file that `@cp949/libavoid-js/libavoid.wasm` resolves to into the folder of the output JS file, and keep the name `libavoid.wasm`.
+
 ## `RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): expected magic word ...`
 
 The `libavoid.wasm` the browser received is not a valid wasm file, typically an

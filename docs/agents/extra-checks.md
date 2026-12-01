@@ -10,8 +10,8 @@ vitest의 기능 시험 밖에서 도는 검사의 범위와 규칙이다. 테�
 | ------- | ---------------- |
 | `embind/`, `tools/generate.py`, `tools/patches/` | `pnpm full-rebuild`, `pnpm leakcheck` |
 | 객체 생성·삭제와 callback 수명을 다루는 `src/` 코드 | `pnpm leakcheck` |
-| `package.json`의 `exports`·`files`·`types`, 타입 선언 | `pnpm build`, `pnpm check:package`, `pnpm check:consume` |
-| wasm을 불러오는 코드(`src/common.js`, entry 파일) | `pnpm build`, `pnpm check:consume` |
+| `package.json`의 `exports`·`files`·`types`, 타입 선언 | `pnpm build`, `pnpm check:package`, `pnpm check:consume`, `pnpm check:bundlers` |
+| wasm을 불러오는 코드(`src/common.js`, entry 파일) | `pnpm build`, `pnpm check:consume`, `pnpm check:bundlers` |
 | 경로 계산 성능에 영향을 주는 build 설정 | bench(아래 "성능 측정") |
 
 ## 타입 시험
@@ -37,9 +37,18 @@ vitest의 기능 시험 밖에서 도는 검사의 범위와 규칙이다. 테�
 - 실행: `pnpm build && pnpm check:consume`
 - 위치: `scripts/check-consume.mjs`
 - `npm pack` tarball을 workspace 밖에 설치하고 패키지 이름으로 불러와 connector 하나를 routing한다.
-- Node 경로만 본다. 브라우저 경로는 browser 시험이 본다.
+- `check:consume`은 Node 경로만 본다. 브라우저 경로는 browser 시험과 `check:bundlers`가 본다.
 - 최소 집합만 둔다. 동작 규칙은 `test/`가 확인한다.
 - CI의 `consume` 작업이 Node 버전별로 돌린다. 버전 목록의 원천은 `.github/workflows/ci.yml`이다.
+
+번들러 경로:
+
+- 실행: `pnpm build && pnpm check:bundlers`. Playwright의 chromium이 필요하다.
+- 위치: `scripts/check-bundlers.mjs`. tarball 준비는 `scripts/pack-tarball.mjs`를 `check:consume`과 함께 쓴다.
+- 같은 tarball을 webpack, Vite, esbuild로 묶고, Chromium에서 wasm을 불러와 connector 하나를 routing한다.
+- production build만 본다. dev server는 검사하지 않는다.
+- CI의 `bundlers` 작업이 돌린다.
+- 번들러별 소비자 설정이 바뀌면 `docs/troubleshooting.md`의 "The wasm file is not found" 절을 함께 고친다.
 
 ## 패키지 검사
 
