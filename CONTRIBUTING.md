@@ -81,6 +81,9 @@ and commit the patch with the regenerated files.
 - `pnpm --filter example-browser dev` serves the browser example with
   [Vite](https://vite.dev/); opening `index.html` directly doesn't work
   unfortunately. The result is in the browser console.
+- With that server running, `/worker.html` routes in a Web Worker and shows the
+  result on the page and in the console; see
+  [docs/web-worker.md](packages/libavoid-js/docs/web-worker.md).
 - `pnpm --filter example-node start` and `pnpm --filter example-node start:junction`
   run the Node examples.
 

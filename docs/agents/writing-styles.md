@@ -28,7 +28,7 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 | 새 소스 주석, 새 테스트 제목 | 한국어 |
 | 새 내부 문서(`docs/agents/`, `docs/design/`, `docs/adr/`) | 한국어 |
 | `README.md`(루트, 패키지) | 한국어 |
-| 사용자 문서: `docs/connectors.md`, `docs/troubleshooting.md`, `docs/migration-*.md` | 영어 |
+| 사용자 문서: `docs/connectors.md`, `docs/troubleshooting.md`, `docs/web-worker.md`, `docs/migration-*.md` | 영어 |
 | `typings/libavoid.d.ts`의 주석(배포하는 타입 선언에 포함) | 영어 |
 | `CHANGELOG.md`, `.changeset/*.md` | 영어 |
 | 이미 있는 문서에 절이나 문장 추가 | 그 문서의 언어 |
@@ -159,7 +159,7 @@ upstream에서 온 영어 글과 이 fork의 한국어 글이 함께 있다.
 | `docs/design/`, `DESIGN.md` | 구조적 설계 결정과 그 색인 |
 | `docs/adr/` | 방향 결정과 대안 |
 | `packages/libavoid-js/README.md` | 설치, 사용, 통합, source와 라이선스 |
-| `packages/libavoid-js/docs/connectors.md`, `troubleshooting.md`, `migration-*.md` | 사용자 안내 |
+| `packages/libavoid-js/docs/connectors.md`, `troubleshooting.md`, `web-worker.md`, `migration-*.md` | 사용자 안내 |
 | `packages/libavoid-js/docs/release.md` | 인증, changeset, 배포 절차 |
 
 - `docs/`와 README는 현재 시점의 규칙·계약·근거만 담는다. 작업 이력·측정 로그·이전 구현의 기록이 아니다.

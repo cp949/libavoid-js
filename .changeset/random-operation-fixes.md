@@ -1,5 +1,5 @@
 ---
-"@cp949/libavoid-js": patch
+"@cp949/libavoid-js": minor
 ---
 
 Fix module aborts and a hang found by seeded random operation tests.
