@@ -34,6 +34,7 @@ ADAPTAGRAMS_REPOSITORY = "https://github.com/Aksem/adaptagrams.git"
 # ADAPTAGRAMS_VERSION에 적용하는 libavoid 수정. 파일 이름 순서로 적용한다.
 PATCHES_DIR = Path(__file__).parent.resolve() / 'patches'
 # 태그만으로는 image 내용이 바뀔 수 있어 manifest list digest로 고정한다.
+# 태그와 digest를 함께 쓰면 Docker는 digest의 image를 쓰고 태그는 보지 않는다. 버전을 올릴 때 둘을 함께 바꾼다.
 EMSDK_IMAGE = "emscripten/emsdk:7.0.0@sha256:6bd7aef93408b10bf7b36642cb7c91119b302f720b9ec2d20439f73cf07fe894"
 
 logging.basicConfig()
@@ -77,13 +78,8 @@ def compile(generated_sources_dir, dist_dir_name, debug=False, environment: Lite
     args += ' -gsource-map --source-map-base http://localhost:8080/ -s RUNTIME_LOGGING=1 -s ASSERTIONS=1 -s EXIT_RUNTIME=1'
   else:
     # closure minifies the glue; keep it release-only so debug glue stays readable
-    # release 플래그의 근거는 저장소 루트의 docs/design/01-wasm-abort.md "release build 플래그"에 있다.
-    # - ASSERTIONS=1은 유지한다. 빼면 아래가 달라지고 test/loading.test.mjs가 실패한다.
-    #   - import가 맞지 않는 WebAssembly.Module의 load() 오류가 LinkError에서 TypeError로 바뀐다.
-    #   - embind의 인자 개수 검사와 타입 변환 검사가 없어진다.
-    #   - load() 실패 오류 메시지에 ". Build with -sASSERTIONS for more info."가 붙는다.
-    # - EXIT_RUNTIME은 켜지 않는다. libavoid는 exit()와 atexit()를 부르지 않고 module은 종료하지 않는다.
-    # - NDEBUG는 정의하지 않는다. COLA_ASSERT를 켜 둔다.
+    # release build는 ASSERTIONS=1을 켜고, EXIT_RUNTIME을 켜지 않고, NDEBUG를 정의하지 않는다(COLA_ASSERT 유지).
+    # 근거는 저장소 루트의 docs/design/01-wasm-abort.md에 있다.
     args += '-O3 -s ASSERTIONS=1 -flto --closure 1'  # -s DISABLE_EXCEPTION_CATCHING=0
 
   libavoid_js_dir_path = Path(__file__).parent.parent.resolve()

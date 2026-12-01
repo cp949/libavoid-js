@@ -47,10 +47,14 @@ export function installApi(avoid) {
   installUnsupportedOptionCheck(avoid);
   const ownership = createOwnership();
   const states = createRouterStates();
-  installRouter(avoid, ownership, states);
+  // abort한 module의 wasm 호출은 모두 "program has already aborted!"를 던진다.
+  // 정리 코드(finally, using)의 delete가 그 오류로 원래 오류를 가리지 않게,
+  // abort 뒤의 delete는 wasm을 부르지 않고 JS 쪽 ownership만 정리한다.
+  const aborted = () => avoid.abortReason !== undefined;
+  installRouter(avoid, ownership, states, aborted);
   installObstacles(avoid, ownership);
   installConnRef(avoid, ownership, states);
-  installPin(avoid, ownership);
+  installPin(avoid, ownership, aborted);
   installPolygonUtilities(avoid);
   for (const name of ["Obstacle", "ShapeRef", "JunctionRef", "ConnRef", "ShapeConnectionPin"]) {
     guardDeletedUse(avoid[name].prototype, name, ownership);
@@ -236,6 +240,14 @@ function installEnumArgumentChecks(avoid) {
     finite(value, "value", "Router.setRoutingParameter");
     return setRoutingParameter.call(this, parameter, value);
   };
+  // embind는 bool 인자를 truthy 여부로 바꿔 "false"도 켬으로 받는다.
+  const setRoutingOption = avoid.Router.prototype.setRoutingOption;
+  avoid.Router.prototype.setRoutingOption = function (option, value) {
+    if (typeof value !== "boolean") {
+      throw new TypeError(`Router.setRoutingOption: value must be a boolean, got ${describeValue(value)}`);
+    }
+    return setRoutingOption.call(this, option, value);
+  };
 }
 
 // 이 옵션을 켜면 libavoid가 라우팅 중에 junction과 connector를 추가, 삭제한다.
@@ -246,7 +258,7 @@ function installUnsupportedOptionCheck(avoid) {
   const setRoutingOption = proto.setRoutingOption;
   const unsupported = avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions;
   proto.setRoutingOption = function (option, value) {
-    if (option === unsupported && value) {
+    if (option === unsupported && value === true) {
       throw new Error(
         "Router.setRoutingOption: improveHyperedgeRoutesMovingAddingAndDeletingJunctions is not " +
           "supported, libavoid-js cannot track the objects it adds and deletes. " +
@@ -260,11 +272,12 @@ function installUnsupportedOptionCheck(avoid) {
 // ---------------------------------------------------------------------------
 // Router
 
-function installRouter(avoid, ownership, states) {
+function installRouter(avoid, ownership, states, aborted) {
   const { Router, ShapeRef, JunctionRef, ConnRef } = avoid;
   const proto = Router.prototype;
   const raw = {
     delete: proto.delete,
+    isDeleted: proto.isDeleted,
     processTransaction: proto.processTransaction,
     deleteShape: proto.deleteShape,
     deleteJunction: proto.deleteJunction,
@@ -389,6 +402,10 @@ function installRouter(avoid, ownership, states) {
     deleteShape(shape) {
       const context = "Router.deleteShape";
       owned(this, shape, ShapeRef, "shape", context);
+      if (aborted()) {
+        ownership.remove(shape);
+        return;
+      }
       requireNotPending(this, shape, "shape", context);
       requireNotPendingTarget(this, shape, "shape", context);
       states.of(this).retiringIds.push(shape.id());
@@ -415,6 +432,10 @@ function installRouter(avoid, ownership, states) {
     deleteJunction(junction) {
       const context = "Router.deleteJunction";
       owned(this, junction, JunctionRef, "junction", context);
+      if (aborted()) {
+        ownership.remove(junction);
+        return;
+      }
       requireNotPending(this, junction, "junction", context);
       requireNotPendingTarget(this, junction, "junction", context);
       states.of(this).retiringIds.push(junction.id());
@@ -437,6 +458,10 @@ function installRouter(avoid, ownership, states) {
 
     deleteConnector(connector) {
       owned(this, connector, ConnRef, "connector", "Router.deleteConnector");
+      if (aborted()) {
+        ownership.remove(connector);
+        return;
+      }
       const state = states.of(this);
       // libavoid는 라우팅 뒤에 connector 목록을 순회하며 콜백을 부른다. 그 사이에
       // 해제하면 해제된 connector에 접근하므로, 처리가 끝난 뒤에 해제한다.
@@ -458,6 +483,13 @@ function installRouter(avoid, ownership, states) {
 
   // Deleting the router frees everything it owns, so mark all of it removed.
   function deleteRouter() {
+    if (aborted()) {
+      // raw delete를 부르지 않아 embind handle은 지워지지 않는다. 삭제 여부는 ownership이 기억한다.
+      if (ownership.isRemoved(this)) throw new Error("Router.delete: the object was already deleted");
+      ownership.remove(this);
+      states.drop(this);
+      return;
+    }
     if (!this.isDeleted()) {
       if (states.of(this).frames.length > 0) {
         throw new Error(
@@ -472,6 +504,9 @@ function installRouter(avoid, ownership, states) {
   }
   proto.delete = deleteRouter;
   proto[Symbol.dispose] = deleteRouter;
+  proto.isDeleted = function () {
+    return ownership.isRemoved(this) || raw.isDeleted.call(this);
+  };
   installSegmentPenaltyCheck(avoid, states);
   installRouterFlagCheck(avoid, states);
 }
@@ -722,7 +757,7 @@ function keepCallbackError(state, error) {
 // ---------------------------------------------------------------------------
 // Connection pins
 
-function installPin(avoid, ownership) {
+function installPin(avoid, ownership, aborted) {
   const { ShapeConnectionPin } = avoid;
   const proto = ShapeConnectionPin.prototype;
   const rawDelete = proto.delete;
@@ -735,7 +770,7 @@ function installPin(avoid, ownership) {
     if (ownership.isRemoved(this)) {
       throw new Error("ShapeConnectionPin.delete: the object was already deleted");
     }
-    rawDelete.call(this);
+    if (!aborted()) rawDelete.call(this);
     ownership.remove(this);
   }
 

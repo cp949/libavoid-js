@@ -8,6 +8,10 @@ const browsers = (process.env.LIBAVOID_TEST_BROWSERS ?? "chromium")
   .split(",")
   .map((name) => name.trim())
   .filter(Boolean);
+// 빈 값이면 browser 시험이 조용히 빠지지 않게 멈춘다.
+if (browsers.length === 0) {
+  throw new Error("LIBAVOID_TEST_BROWSERS is set but names no browser; use chromium, firefox or webkit, or unset it");
+}
 for (const name of browsers) {
   if (!BROWSERS.has(name)) throw new Error(`LIBAVOID_TEST_BROWSERS: unknown browser ${name}`);
 }

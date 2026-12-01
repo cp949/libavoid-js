@@ -102,6 +102,34 @@ describe.each(BUILDS)("$name build: routing 옵션", (build) => {
     expect(() => router.setRoutingOption(option, true)).toThrow(/Router.setRoutingOption: .*not supported/);
     router.setRoutingOption(option, false);
   });
+
+  // embind는 bool 인자를 truthy 여부로 바꿔 "false"나 0도 받아들인다.
+  // 행: [오류 메시지에 나오는 값, 넘기는 값]
+  it.for([
+    ["undefined", undefined],
+    ["null", null],
+    ["0", 0],
+    ["1", 1],
+    ['"false"', "false"],
+    ["an object", {}],
+  ])("값이 boolean이 아닌 %s면 TypeError를 던지고 설정을 바꾸지 않는다", ([described, value], { Avoid, newRouter }) => {
+    const router = newRouter();
+    const option = Avoid.RoutingOption.nudgeOrthogonalSegmentsConnectedToShapes;
+    const before = router.routingOption(option);
+
+    expect(() => router.setRoutingOption(option, value)).toThrow(TypeError);
+    expect(() => router.setRoutingOption(option, value)).toThrow(
+      `Router.setRoutingOption: value must be a boolean, got ${described}`,
+    );
+    expect(router.routingOption(option)).toBe(before);
+  });
+
+  it("지원하지 않는 옵션도 값이 boolean이 아니면 TypeError를 던진다", ({ Avoid, newRouter }) => {
+    const router = newRouter();
+    const option = Avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions;
+
+    expect(() => router.setRoutingOption(option, "true")).toThrow(TypeError);
+  });
 });
 
 // libavoid의 getter는 범위를 벗어난 enum을 assert로 거부해 module이 abort한다.

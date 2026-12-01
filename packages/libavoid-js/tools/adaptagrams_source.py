@@ -63,7 +63,7 @@ def prepare_sources(source_dir, repository, version, expected_commit, patches_di
   if head != expected_commit:
     raise SourcesError(
       f'{source_dir} is at {head}, expected {expected_commit} for {tag}. {remedy} '
-      f'If it stops again, the tag has moved or the expected commit does not belong to this version.'
+      'If it stops again, the tag has moved or the expected commit does not belong to this version.'
     )
 
   if _matches(source_dir, patches):

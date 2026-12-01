@@ -15,6 +15,7 @@ defaults:
 jobs:
   CI:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -35,17 +36,13 @@ jobs:
         working-directory: packages/libavoid-js
         run: python3.11 ./tools/generate.py
 
-      # 커밋된 wasm과 glue가 이 커밋의 source로 다시 만든 결과와 같은지 본다.
-      # tools/generate.py가 image digest와 adaptagrams commit을 고정해 build가 결정적이다.
-      - name: Check committed bindings
-        run: git diff --exit-code -- packages/libavoid-js/src/generated packages/libavoid-js/debug-src/generated
-
       - name: Upload artifact(production bindings)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: production-bindings
           path: |
             packages/libavoid-js/src/generated/
+          if-no-files-found: error
 
       - name: Upload artifact(debug bindings)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -55,11 +52,24 @@ jobs:
             packages/libavoid-js/debug-src/generated/
           if-no-files-found: error
 
+      # 커밋된 wasm과 glue가 이 커밋의 source로 다시 만든 결과와 같은지 본다. 추적하지 않는 새 산출물도 실패로 본다.
+      # 확인한 사실: commit d3c61be로 다시 만든 bindings가 로컬 WSL2 amd64 머신과 GitHub ubuntu-24.04 run에서 바이트 단위로 같았다.
+      # 마지막 step에 둔다. 실패해도 두 artifact가 올라가 있어 차이를 내려받아 볼 수 있다.
+      - name: Check committed bindings
+        run: |
+          dirs=(packages/libavoid-js/src/generated packages/libavoid-js/debug-src/generated)
+          if ! git diff --exit-code --stat -- "${dirs[@]}" || test -n "$(git status --porcelain --untracked-files=all -- "${dirs[@]}")"; then
+            echo "The rebuilt bindings differ from the committed ones:"
+            git status --porcelain --untracked-files=all -- "${dirs[@]}"
+            exit 1
+          fi
+
   Test:
     # Tests the wasm the CI job built from this commit. This job runs only if the
     # CI job found it identical to the committed one.
     needs: CI
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,6 +109,7 @@ jobs:
     name: consume (node ${{ matrix.node }})
     needs: CI
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       # A failure on one version must not hide the results of the others.
       fail-fast: false
@@ -149,6 +160,7 @@ jobs:
   bundlers:
     needs: CI
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -188,6 +200,7 @@ jobs:
 
   LeakCheck:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

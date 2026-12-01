@@ -70,11 +70,12 @@ git merge --ff-only dev
    pnpm clean
    TURBO_FORCE=true pnpm verify
    pnpm check:consume
+   pnpm check:bundlers
    pnpm check:package
    ```
    - `TURBO_FORCE=true`가 없으면 `check-types`와 `test`가 turbo 캐시의 이전 결과를 쓸 수 있다. `build`는 캐시하지 않는다.
    - `clean`은 패키지의 `.turbo`(task log)만 지운다. 저장소 루트의 turbo 캐시는 남는다. `dist`는 git 추적 대상이라 지우지 않는다.
-   - `verify`의 `test`는 Node와 Chromium 시험을 모두 실행한다. Chromium이 필요하다(`pnpm --filter @cp949/libavoid-js exec playwright install chromium`).
+   - `verify`의 `test`는 Node와 Chromium 시험을 모두 실행한다. `check:bundlers`도 Chromium에서 실행한다. Chromium이 필요하다(`pnpm --filter @cp949/libavoid-js exec playwright install chromium`).
    - 검증 뒤 `git status --short`가 비어 있어야 한다.
 5. 버전 태그를 만든다. `package.json`의 버전과 맞춘다.
    ```sh
@@ -95,7 +96,7 @@ git merge --ff-only dev
    - `release.yml`은 아래를 모두 통과해야 `npm publish`를 실행한다.
      - 태그의 커밋이 `master`에 들어 있다.
      - 태그 이름이 `v<package.json의 version>`이다.
-     - `pnpm verify`, `pnpm check:package`, `pnpm check:consume`이 성공한다.
+     - `pnpm verify`, `pnpm check:package`, `pnpm check:consume`, `pnpm check:bundlers`가 성공한다.
      - `v<버전>` 태그가 HEAD를 가리키고, 검증의 build 뒤에도 작업 트리에 커밋하지 않은 변경이 없다.
    - npm 패키지 페이지에 provenance가 표시되는지 확인한다.
    - 레지스트리에 보이기까지 몇 분 걸릴 수 있다. publish step이 성공했으면 다시 배포하지 않는다.

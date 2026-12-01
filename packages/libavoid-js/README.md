@@ -62,7 +62,7 @@ router.delete(); // router와 거기에 추가한 모든 객체를 해제한다
 - `.delete()`가 필요한 것은 router뿐이다. router를 해제하면 추가한 객체도 모두 해제된다.
 - 점, 사각형, 경로는 일반 JavaScript 값이다.
 
-C++ 쪽 assert가 실패하면 wasm module이 abort한다. abort한 module은 다시 쓸 수 없고, 그 module의 router도 모두 잃는다. `AvoidLib.onAbort`에 함수를 두면 abort 이유를 받는다. 그 뒤 `AvoidLib.load()`를 다시 부르면 새 module을 만든다. 인자를 생략하면 abort한 module과 같은 wasm을 쓴다. `createAvoidLib()`는 부를 때마다 독립 module을 만든다. 한 module이 abort해도 다른 module은 계속 쓸 수 있다. 자세한 내용은 [문제 해결](docs/troubleshooting.md#error-program-has-already-aborted)에 있다. Web Worker로 module을 격리하고 복구하는 방법은 [Web Worker 안내](docs/web-worker.md)에 있다.
+C++ 쪽 assert가 실패하면 wasm module이 abort한다. abort한 module은 다시 쓸 수 없고, 그 module의 router도 모두 잃는다. abort 뒤의 `delete()`와 `using` 정리는 wasm을 부르지 않고 객체를 삭제됨으로만 표시하므로, 원래 오류를 가리지 않는다. `AvoidLib.onAbort`에 함수를 두면 abort 이유를 받는다. 그 뒤 `AvoidLib.load()`를 다시 부르면 새 module을 만든다. 인자를 생략하면 abort한 module과 같은 wasm을 쓴다. `createAvoidLib()`는 부를 때마다 독립 module을 만든다. 한 module이 abort해도 다른 module은 계속 쓸 수 있다. 자세한 내용은 [문제 해결](docs/troubleshooting.md#error-program-has-already-aborted)에 있다. Web Worker로 module을 격리하고 복구하는 방법은 [Web Worker 안내](docs/web-worker.md)에 있다.
 
 ## 안내 문서
 
@@ -99,7 +99,7 @@ libavoid-js는 직접 만든 다이어그램 renderer와 함께 쓰거나, 기�
 
 | 구성 요소 | 들어 있는 파일 | 라이선스 표기 (확인한 파일) |
 | --------- | -------------- | --------------------------- |
-| Emscripten의 runtime과 system library, embind | wasm, JS loader | MIT와 University of Illinois/NCSA, 두 라이선스 (`LICENSE`) |
+| Emscripten의 runtime, embind, 이 표의 다른 행에 없는 Emscripten system library | wasm, JS loader | MIT와 University of Illinois/NCSA, 두 라이선스 (`LICENSE`) |
 | libc++, libc++abi, libunwind, compiler-rt | wasm | Apache License v2.0 with LLVM Exceptions이며 Legacy LLVM License 절도 있음 (`system/lib/`의 `libcxx`, `libcxxabi`, `libunwind`, `compiler-rt` 폴더의 `LICENSE.TXT`) |
 | musl (Emscripten libc의 일부) | wasm | MIT이며 다른 저작권 표기가 있는 부분을 따로 적음 (`system/lib/libc/musl/COPYRIGHT`) |
 | dlmalloc | wasm | public domain으로 공개했다는 표기와 CC0 1.0 링크 (`system/lib/dlmalloc.c` 머리말) |

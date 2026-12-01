@@ -67,7 +67,7 @@ pnpm --filter @cp949/libavoid-js test:browser test/browser-only/worker.test.mjs
 ```
 
 - 테스트는 `dist/`를 불러온다. `test/global-setup.mjs`가 실행 전에 `dist/`를 다시 만든다. build를 따로 실행하지 않는다.
-- 브라우저 시험에는 Chromium이 필요하다: `pnpm --filter @cp949/libavoid-js exec playwright install chromium`
+- 기본 대상(`chromium`)으로 브라우저 시험을 돌리려면 Chromium이 필요하다: `pnpm --filter @cp949/libavoid-js exec playwright install chromium`
 - 브라우저 시험 대상은 `LIBAVOID_TEST_BROWSERS`로 고른다. 값은 `chromium`, `firefox`, `webkit`을 쉼표로 이은 목록이다. 기본은 `chromium`이고 CI는 셋 다 돈다. 고른 브라우저는 `playwright install`로 설치한다.
 - `embind/`, `tools/generate.py`, `tools/patches/`를 고쳤으면 `pnpm full-rebuild` 뒤에 테스트한다. build만으로는 wasm이 바뀌지 않는다.
 - 전체 테스트는 `dev` 병합 직전 게이트의 `pnpm verify`에서 돌린다.

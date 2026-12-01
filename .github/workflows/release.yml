@@ -44,7 +44,7 @@ jobs:
       # 태그와 package.json 버전이 다르면 배포하지 않는다.
       - run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./packages/libavoid-js/package.json').version")"
 
-      # verify의 browser 시험이 Chromium을 쓴다.
+      # verify의 browser 시험과 check:bundlers가 Chromium을 쓴다.
       - run: pnpm --filter @cp949/libavoid-js exec playwright install --with-deps chromium
 
       # verify는 커밋된 src/generated의 wasm으로 dist를 다시 만들고 시험한다.
@@ -53,6 +53,8 @@ jobs:
       - run: pnpm check:package
 
       - run: pnpm check:consume
+
+      - run: pnpm check:bundlers
 
       # 스크립트는 태그가 HEAD를 가리키는지, 작업 트리가 깨끗한지 확인한 뒤 npm publish를 실행한다.
       # verify의 build가 만든 dist가 태그의 커밋과 다르면 여기서 멈춘다.

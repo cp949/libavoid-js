@@ -37,6 +37,7 @@ Install the dependencies with `pnpm install`.
     It will generate both release and debug versions of the library. It runs
     `python tools/generate.py`; without a `python` command, run
     `python3 tools/generate.py && pnpm build` in `packages/libavoid-js`.
+    CI rebuilds the bindings from the committed sources and fails if they differ from the committed `src/generated` and `debug-src/generated`.
 
 2. If you want only to rebuild JS package without regenerating bindings, you can use the following command: `pnpm build`
 

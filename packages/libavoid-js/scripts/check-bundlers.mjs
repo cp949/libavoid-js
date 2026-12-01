@@ -10,7 +10,7 @@
 // - 사용: `node scripts/check-bundlers.mjs [tarball 경로]`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -105,8 +105,21 @@ async function main() {
     console.error(`번들러 소비 검사 준비에 실패했다: ${error.message}`);
     process.exitCode = 1;
   } finally {
-    await browser?.close();
-    rmSync(tmp, { recursive: true, force: true });
+    await cleanUp("browser 닫기", () => browser?.close());
+    await cleanUp("임시 디렉터리 삭제", () => rmSync(tmp, { recursive: true, force: true }));
+  }
+}
+
+/**
+ * 정리 단계 하나를 실행한다. 실패해도 던지지 않아 다음 정리 단계가 실행된다.
+ * 실패는 알리고 종료 코드를 1로 둔다.
+ */
+async function cleanUp(what, step) {
+  try {
+    await step();
+  } catch (error) {
+    console.error(`${what}에 실패했다: ${error?.message ?? error}`);
+    process.exitCode = 1;
   }
 }
 
@@ -120,20 +133,29 @@ function install(tmp, tarball) {
 }
 
 async function bundleWithWebpack(tmp, outDir) {
-  await new Promise((resolve, reject) => {
-    const config = {
-      mode: "production",
-      context: tmp,
-      entry: "./entry.mjs",
-      output: { path: outDir },
-      target: "web",
-    };
-    webpack(config, (error, stats) => {
-      if (error) reject(error);
-      else if (stats.hasErrors()) reject(new Error(stats.toString({ all: false, errors: true })));
-      else resolve();
-    });
+  const compiler = webpack({
+    mode: "production",
+    context: tmp,
+    entry: "./entry.mjs",
+    output: { path: outDir },
+    target: "web",
   });
+  let buildError;
+  try {
+    await new Promise((resolve, reject) => {
+      compiler.run((error, stats) => {
+        if (error) reject(error);
+        else if (stats.hasErrors()) reject(new Error(stats.toString({ all: false, errors: true })));
+        else resolve();
+      });
+    });
+  } catch (error) {
+    buildError = error;
+  }
+  // build가 실패해도 compiler를 닫는다. 닫기 오류는 build 오류를 가리지 않는다.
+  const closeError = await new Promise((resolve) => compiler.close(resolve));
+  if (buildError) throw buildError;
+  if (closeError) throw closeError;
   writeHtml(outDir, '<script defer src="./main.js"></script>');
 }
 
@@ -154,9 +176,14 @@ async function bundleWithEsbuild(tmp, outDir) {
     logLevel: "warning",
   });
   // esbuild는 `new URL("libavoid.wasm", import.meta.url)`을 그대로 두고 asset을 내보내지 않는다.
-  // 문서대로 출력 JS 옆에 복사한다. esbuild가 내보내기 시작하면 아래 단언이 알린다.
+  // 문서대로 출력 JS 옆에 복사한다. esbuild가 이름과 관계없이 wasm을 내보내기 시작하면 아래 단언이 알린다.
+  const emitted = readdirSync(outDir, { recursive: true }).filter((file) => String(file).endsWith(".wasm"));
+  assert.deepEqual(
+    emitted,
+    [],
+    `esbuild가 wasm을 내보냈다(${emitted.join(", ")}). 이 복사 단계와 사용자 문서를 고친다`,
+  );
   const wasm = join(outDir, "libavoid.wasm");
-  assert.ok(!existsSync(wasm), "esbuild가 libavoid.wasm을 내보냈다. 이 복사 단계와 사용자 문서를 고친다");
   copyFileSync(createRequire(join(tmp, "package.json")).resolve(`${PACKAGE_NAME}/libavoid.wasm`), wasm);
   writeHtml(outDir, '<script type="module" src="./bundle.js"></script>');
 }
@@ -177,7 +204,13 @@ function html(script) {
 async function runInBrowser(browser, outDir) {
   // page를 먼저 연다. 서버를 연 뒤에 실패하면 서버가 닫히지 않아 프로세스가 끝나지 않는다.
   const page = await browser.newPage();
-  const server = await serve(outDir);
+  let server;
+  try {
+    server = await serve(outDir);
+  } catch (error) {
+    await cleanUp("page 닫기", () => page.close());
+    throw error;
+  }
   const consoleErrors = [];
   const failedRequests = [];
   const wasmPaths = [];
@@ -204,9 +237,12 @@ async function runInBrowser(browser, outDir) {
     const list = (items) => (items.length === 0 ? " 없음" : items.map((item) => `\n    ${item}`).join(""));
     throw new Error(`${error.message}\n  콘솔 오류:${list(consoleErrors)}\n  실패한 요청:${list(failedRequests)}`);
   } finally {
-    await page.close();
-    server.closeAllConnections();
-    server.close();
+    // 서버를 닫지 못하면 프로세스가 끝나지 않는다. page 닫기가 실패해도 서버는 닫는다.
+    await cleanUp("page 닫기", () => page.close());
+    await cleanUp("서버 닫기", () => {
+      server.closeAllConnections();
+      server.close();
+    });
   }
 }
 

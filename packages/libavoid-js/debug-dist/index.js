@@ -3465,10 +3465,11 @@ function installApi(avoid) {
   installUnsupportedOptionCheck(avoid);
   const ownership = createOwnership();
   const states = createRouterStates();
-  installRouter(avoid, ownership, states);
+  const aborted = () => avoid.abortReason !== void 0;
+  installRouter(avoid, ownership, states, aborted);
   installObstacles(avoid, ownership);
   installConnRef(avoid, ownership, states);
-  installPin(avoid, ownership);
+  installPin(avoid, ownership, aborted);
   installPolygonUtilities(avoid);
   for (const name of ["Obstacle", "ShapeRef", "JunctionRef", "ConnRef", "ShapeConnectionPin"]) {
     guardDeletedUse(avoid[name].prototype, name, ownership);
@@ -3619,13 +3620,20 @@ function installEnumArgumentChecks(avoid) {
     finite(value, "value", "Router.setRoutingParameter");
     return setRoutingParameter.call(this, parameter, value);
   };
+  const setRoutingOption = avoid.Router.prototype.setRoutingOption;
+  avoid.Router.prototype.setRoutingOption = function(option, value) {
+    if (typeof value !== "boolean") {
+      throw new TypeError(`Router.setRoutingOption: value must be a boolean, got ${describeValue(value)}`);
+    }
+    return setRoutingOption.call(this, option, value);
+  };
 }
 function installUnsupportedOptionCheck(avoid) {
   const proto = avoid.Router.prototype;
   const setRoutingOption = proto.setRoutingOption;
   const unsupported = avoid.RoutingOption.improveHyperedgeRoutesMovingAddingAndDeletingJunctions;
   proto.setRoutingOption = function(option, value) {
-    if (option === unsupported && value) {
+    if (option === unsupported && value === true) {
       throw new Error(
         "Router.setRoutingOption: improveHyperedgeRoutesMovingAddingAndDeletingJunctions is not supported, libavoid-js cannot track the objects it adds and deletes. Use improveHyperedgeRoutesMovingJunctions."
       );
@@ -3633,11 +3641,12 @@ function installUnsupportedOptionCheck(avoid) {
     return setRoutingOption.call(this, option, value);
   };
 }
-function installRouter(avoid, ownership, states) {
+function installRouter(avoid, ownership, states, aborted) {
   const { Router, ShapeRef, JunctionRef, ConnRef } = avoid;
   const proto = Router.prototype;
   const raw = {
     delete: proto.delete,
+    isDeleted: proto.isDeleted,
     processTransaction: proto.processTransaction,
     deleteShape: proto.deleteShape,
     deleteJunction: proto.deleteJunction,
@@ -3739,6 +3748,10 @@ function installRouter(avoid, ownership, states) {
     deleteShape(shape) {
       const context = "Router.deleteShape";
       owned(this, shape, ShapeRef, "shape", context);
+      if (aborted()) {
+        ownership.remove(shape);
+        return;
+      }
       requireNotPending(this, shape, "shape", context);
       requireNotPendingTarget(this, shape, "shape", context);
       states.of(this).retiringIds.push(shape.id());
@@ -3762,6 +3775,10 @@ function installRouter(avoid, ownership, states) {
     deleteJunction(junction) {
       const context = "Router.deleteJunction";
       owned(this, junction, JunctionRef, "junction", context);
+      if (aborted()) {
+        ownership.remove(junction);
+        return;
+      }
       requireNotPending(this, junction, "junction", context);
       requireNotPendingTarget(this, junction, "junction", context);
       states.of(this).retiringIds.push(junction.id());
@@ -3781,6 +3798,10 @@ function installRouter(avoid, ownership, states) {
     },
     deleteConnector(connector) {
       owned(this, connector, ConnRef, "connector", "Router.deleteConnector");
+      if (aborted()) {
+        ownership.remove(connector);
+        return;
+      }
       const state = states.of(this);
       const deletion = { connector, id: connector.id() };
       if (state.frames.length > 0) {
@@ -3797,6 +3818,12 @@ function installRouter(avoid, ownership, states) {
     }
   }
   function deleteRouter() {
+    if (aborted()) {
+      if (ownership.isRemoved(this)) throw new Error("Router.delete: the object was already deleted");
+      ownership.remove(this);
+      states.drop(this);
+      return;
+    }
     if (!this.isDeleted()) {
       if (states.of(this).frames.length > 0) {
         throw new Error(
@@ -3810,6 +3837,9 @@ function installRouter(avoid, ownership, states) {
   }
   proto.delete = deleteRouter;
   proto[Symbol.dispose] = deleteRouter;
+  proto.isDeleted = function() {
+    return ownership.isRemoved(this) || raw.isDeleted.call(this);
+  };
   installSegmentPenaltyCheck(avoid, states);
   installRouterFlagCheck(avoid, states);
 }
@@ -4014,7 +4044,7 @@ function keepCallbackError(state, error) {
     console.error("ConnRef callback: another callback already threw in this processTransaction():", error);
   }
 }
-function installPin(avoid, ownership) {
+function installPin(avoid, ownership, aborted) {
   const { ShapeConnectionPin } = avoid;
   const proto = ShapeConnectionPin.prototype;
   const rawDelete = proto.delete;
@@ -4024,7 +4054,7 @@ function installPin(avoid, ownership) {
     if (ownership.isRemoved(this)) {
       throw new Error("ShapeConnectionPin.delete: the object was already deleted");
     }
-    rawDelete.call(this);
+    if (!aborted()) rawDelete.call(this);
     ownership.remove(this);
   }
   Object.assign(proto, {
@@ -4139,7 +4169,12 @@ async function createModule(initAvoid, wasm, caller, onAbort) {
   const init = initAvoid(moduleArg);
   const module = await (failed ? Promise.race([init, failed]) : init);
   installApi(module);
-  Object.defineProperty(module, "onAbort", { value: handleAbort, writable: false, enumerable: false });
+  Object.defineProperty(module, "onAbort", {
+    value: handleAbort,
+    writable: false,
+    enumerable: false,
+    configurable: false
+  });
   if (abortReason !== void 0) module.abortReason = abortReason;
   avoid = module;
   return module;

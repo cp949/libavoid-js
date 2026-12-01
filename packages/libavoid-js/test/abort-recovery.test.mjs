@@ -46,7 +46,7 @@ function silenceConsoleError() {
   return error;
 }
 
-// module을 abort시킨다. abort한 module의 router는 삭제할 수 없어 그대로 둔다.
+// module을 abort시킨다. router는 지우지 않고 둔다. abort 뒤의 delete는 따로 시험한다.
 function abortModule(Avoid) {
   const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
   const shape = router.addShape({ x: 0, y: 0, width: 10, height: 10 });
@@ -126,6 +126,9 @@ describe("module abort", () => {
     expect(() => {
       Avoid.onAbort = () => {};
     }).toThrow(TypeError);
+    // 다시 정의하거나 지워서 바꾸는 것도 막는다.
+    expect(() => Object.defineProperty(Avoid, "onAbort", { value: () => {} })).toThrow(TypeError);
+    expect(() => delete Avoid.onAbort).toThrow(TypeError);
     abortModule(Avoid);
 
     expect(Avoid.abortReason).toMatch(/^Assertion failed/);
@@ -154,7 +157,7 @@ describe("module abort", () => {
     expectRoutes(second);
   });
 
-  test("abort 뒤 인자 없는 load()는 마지막 wasm 인자로 새 module을 만든다", async ({ wasmModule }) => {
+  test("abort 뒤 인자 없는 load()는 abort한 module의 wasm으로 새 module을 만든다", async ({ wasmModule }) => {
     silenceConsoleError();
     const { AvoidLib } = await freshEntry();
     await AvoidLib.load(wasmModule);
@@ -167,7 +170,9 @@ describe("module abort", () => {
     onTestFinished(() => instantiate.mockRestore());
     await AvoidLib.load();
 
-    expect(instantiate).toHaveBeenCalledExactlyOnceWith(wasmModule, expect.any(Object));
+    // 실패 메시지에 wasm 내용이 펼쳐지지 않게 호출 횟수와 같은 객체인지를 따로 본다.
+    expect(instantiate.mock.calls.length).toBe(1);
+    expect(instantiate.mock.calls[0][0] === wasmModule).toBe(true);
     expect(AvoidLib.getInstance()).not.toBe(first);
     expectRoutes(AvoidLib.getInstance());
   });
@@ -189,6 +194,85 @@ describe("module abort", () => {
 
     expect(onAbort).not.toHaveBeenCalled();
     expect(() => AvoidLib.getInstance()).toThrow(/initialized before using/);
+  });
+
+  // 정리 코드(finally, using)의 delete가 wasm을 불러 던지면 원래 abort 오류가 가려진다.
+  it("abort 뒤 delete와 Symbol.dispose는 wasm을 부르지 않고 JS 쪽만 정리한다", async () => {
+    silenceConsoleError();
+    const Avoid = await createAvoidLib();
+    const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
+    const shape = router.addShape({ x: 0, y: 0, width: 10, height: 10 });
+    const pin = shape.addPin({ classId: 1, x: 0.5, y: 0.5 });
+    const other = router.addShape({ x: 50, y: 0, width: 10, height: 10 });
+    const junction = router.addJunction({ x: 30, y: 30 });
+    const spare = router.addJunction({ x: 30, y: 60 });
+    const conn = router.addConnector({ shape, pin: 1 }, { junction });
+    const free = router.addConnector({ x: 0, y: 100 }, { x: 100, y: 100 });
+    router.processTransaction();
+
+    expect(() => {
+      router._moveShapePoly(shape, [0, 0, 5, 0, 5, 5]);
+      router.processTransaction();
+    }).toThrow();
+    expect(Avoid.abortReason).toMatch(/^Assertion failed/);
+
+    expect(() => pin.delete()).not.toThrow();
+    expect(() => conn[Symbol.dispose]()).not.toThrow();
+    expect(() => router.deleteConnector(free)).not.toThrow();
+    expect(() => junction.delete()).not.toThrow();
+    expect(() => router.deleteJunction(spare)).not.toThrow();
+    expect(() => other[Symbol.dispose]()).not.toThrow();
+    expect(() => router.deleteShape(shape)).not.toThrow();
+    for (const handle of [pin, conn, free, junction, spare, other, shape]) expect(handle.isDeleted()).toBe(true);
+
+    expect(() => router.delete()).not.toThrow();
+    expect(router.isDeleted()).toBe(true);
+    expect(() => router.delete()).toThrow(/Router\.delete: the object was already deleted/);
+    expect(() => router[Symbol.dispose]()).toThrow(/already deleted/);
+  });
+
+  // abort를 일으킨 호출도 "program has already aborted!"를 던진다. 그래서 메시지가 아니라 같은 객체인지 본다.
+  it("abort 뒤 finally에서 router를 dispose해도 원래 오류가 전달된다", async () => {
+    silenceConsoleError();
+    const Avoid = await createAvoidLib();
+    let original;
+    let thrown;
+
+    try {
+      const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
+      try {
+        const shape = router.addShape({ x: 0, y: 0, width: 10, height: 10 });
+        router._moveShapePoly(shape, [0, 0, 5, 0, 5, 5]);
+        router.processTransaction();
+      } catch (error) {
+        original = error;
+        throw error;
+      } finally {
+        router[Symbol.dispose]();
+      }
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(Avoid.abortReason).toMatch(/^Assertion failed/);
+    expect(original).toBeInstanceOf(Error);
+    expect(thrown).toBe(original);
+  });
+
+  it("abort 뒤 delete가 아닌 호출은 계속 던진다", async () => {
+    silenceConsoleError();
+    const Avoid = await createAvoidLib();
+    const router = new Avoid.Router(Avoid.RouterFlag.PolyLineRouting);
+    const shape = router.addShape({ x: 0, y: 0, width: 10, height: 10 });
+    expect(() => {
+      router._moveShapePoly(shape, [0, 0, 5, 0, 5, 5]);
+      router.processTransaction();
+    }).toThrow();
+
+    expect(() => router.processTransaction()).toThrow(/aborted/);
+    expect(() => router.addShape({ x: 20, y: 0, width: 10, height: 10 })).toThrow(/aborted/);
+    expect(() => router.moveShape(shape, 1, 1)).toThrow(/aborted/);
+    expect(() => shape.addPin({ classId: 1, x: 0.5, y: 0.5 })).toThrow(/aborted/);
   });
 
   it("createAvoidLib()로 만든 module은 다른 module의 abort와 무관하게 routing한다", async () => {

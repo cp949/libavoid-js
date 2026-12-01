@@ -165,6 +165,10 @@ export interface Handle {
    * restrictions; a pin is removed from its shape or junction immediately.
    * Everything the object owns goes with it. Using the object afterwards
    * throws.
+   *
+   * After the module aborted, delete() only marks the object and everything
+   * it owns as deleted, without calling into the module; see
+   * `Avoid.abortReason`.
    */
   delete(): void;
   /** Same as delete(), for `using` declarations. */
@@ -247,6 +251,8 @@ export interface Router extends Handle {
    * processTransaction().
    *
    * @throws TypeError or RangeError if `option` is not a RoutingOption value.
+   * @throws TypeError if `value` is not a boolean (e.g. missing, 0 or
+   *   `"false"`).
    * @throws Error when turning on
    *   `improveHyperedgeRoutesMovingAddingAndDeletingJunctions`, which is not
    *   supported: libavoid would add and delete junctions and connectors that
@@ -284,9 +290,10 @@ export interface Router extends Handle {
    *
    * @throws RangeError if a polygon has fewer than 3 points.
    * @remarks libavoid: `new ShapeRef(router, polygon, id)`; a rectangle is
-   * passed as a 4-point polygon in this order. The polygon rule comes from
-   * libavoid's `inPoly()`, which decides whether a point lies inside a shape
-   * and only works for convex polygons in this orientation.
+   * passed as a 4-point polygon in this orientation, starting at the
+   * top-right corner. The polygon rule comes from libavoid's `inPoly()`,
+   * which decides whether a point lies inside a shape and only works for
+   * convex polygons in this orientation.
    */
   addShape(shape: RectLike | readonly PointLike[], options?: AddOptions): ShapeRef;
   /**
@@ -307,6 +314,10 @@ export interface Router extends Handle {
    * cannot be removed in the transaction that added it: call
    * processTransaction() first. The same holds for a shape that a connector
    * end was attached to since the last processTransaction().
+   *
+   * Set the ends of connectors that were attached to the shape again with
+   * `setSource` or `setDest`. Until then, orthogonal routing can leave such a
+   * connector as a straight line (`hasValidRoute()` is false).
    *
    * @throws Error if the shape was added in the current transaction, or a
    *   connector end set in it uses the shape.
@@ -331,7 +342,8 @@ export interface Router extends Handle {
   /**
    * Removes the junction and its pins at the next processTransaction(). Like
    * a shape, a junction cannot be removed in the transaction that added it or
-   * attached a connector end to it.
+   * attached a connector end to it. As for a shape, set the ends of
+   * connectors that were attached to it again.
    *
    * @throws Error if the junction was added in the current transaction, or a
    *   connector end set in it uses the junction.
@@ -437,7 +449,9 @@ export interface JunctionRef extends Obstacle {
    * routes of its connectors, which it does when the
    * `improveHyperedgeRoutesMovingJunctions` option is on (the default).
    * The junction itself is not moved: use `router.moveJunction` to apply the
-   * suggestion. Meaningful after processTransaction().
+   * suggestion. Meaningful after processTransaction(). For a junction next to
+   * a fixed route (see `ConnRef.setFixedRoute`), it may stay at the current
+   * position, because the router cannot extend that route.
    */
   recommendedPosition(): Point;
 }
@@ -703,6 +717,13 @@ export interface Avoid {
    * assertion. After that, every call into the module throws
    * `Error: program has already aborted!`, and its routers and handles are
    * lost. Create a new module with `AvoidLib.load()` or `createAvoidLib()`.
+   *
+   * Deleting does not throw that error after an abort, so that cleanup code
+   * (`finally`, `using`) does not replace the error of the call that aborted:
+   * `delete()` and `[Symbol.dispose]()` of every handle, and
+   * `Router.deleteShape()`, `deleteJunction()` and `deleteConnector()`, only
+   * mark the objects as deleted in JS and skip the checks that protect the
+   * module. Deleting an object that is already deleted still throws.
    */
   readonly abortReason: string | undefined;
 }
@@ -748,7 +769,7 @@ export interface AvoidLibType {
    *
    * Calls made while the module is loading or after it has loaded resolve
    * with the same module, without loading again, if `wasm` is omitted or
-   * equal to the `wasm` of the first call. Strings are compared by value, a
+   * equal to the `wasm` the current module was loaded with. Strings are compared by value, a
    * `URL` by its `href` (also against a string), a `WebAssembly.Module` by
    * identity.
    *

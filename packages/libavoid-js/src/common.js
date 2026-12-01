@@ -74,7 +74,13 @@ async function createModule(initAvoid, wasm, caller, onAbort) {
   installApi(module);
   // glue는 abort할 때 module(= moduleArg)의 onAbort를 읽는다.
   // 사용자가 덮어쓰면 abort 감지가 꺼지므로 읽기 전용으로 숨긴다.
-  Object.defineProperty(module, "onAbort", { value: handleAbort, writable: false, enumerable: false });
+  // moduleArg에 있던 속성이라 configurable을 명시하지 않으면 true로 남아 다시 정의할 수 있다.
+  Object.defineProperty(module, "onAbort", {
+    value: handleAbort,
+    writable: false,
+    enumerable: false,
+    configurable: false,
+  });
   if (abortReason !== undefined) module.abortReason = abortReason;
   avoid = module;
   return module;

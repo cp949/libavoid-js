@@ -15,7 +15,7 @@ In a browser build where you call `AvoidLib.load()` without an argument:
 
 - **webpack 5:** emits the wasm as an asset; no configuration is needed.
 - **Vite:** `vite build` emits the wasm as an asset; no configuration is needed.
-- **esbuild:** does not emit the wasm. With `format: "esm"`, copy the file that `@cp949/libavoid-js/libavoid.wasm` resolves to into the folder of the output JS file, and keep the name `libavoid.wasm`.
+- **esbuild:** does not emit the wasm. With `format: "esm"`, copy the file that `@cp949/libavoid-js/libavoid.wasm` resolves to into the folder of the output JS file, and keep the name `libavoid.wasm`. Load the output JS with `<script type="module">`: it uses `import.meta.url` to find the wasm.
 
 ## `RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): expected magic word ...`
 
@@ -86,13 +86,19 @@ if (AvoidLib.avoidLib === undefined) {
   uses the `wasm` of the module that aborted; with one, it uses that `wasm`.
 - `Avoid.abortReason` of the aborted module holds the reason; it is
   `undefined` while the module works.
+- Deleting does not throw after an abort: `delete()`, `[Symbol.dispose]()`
+  and `Router.deleteShape()`, `deleteJunction()` and `deleteConnector()` only
+  mark the objects as deleted and do not call into the module. Cleanup in
+  `finally` or with `using` therefore keeps the error of the call that
+  aborted.
 - `createAvoidLib({ onAbort })` creates an independent module. An abort of one
   module leaves the others usable, so you can give each diagram its own module.
 
 ## `AvoidLib.load` rejects with "already loaded or loading with another wasm"
 
 `AvoidLib` holds one module. A second `load()` with a different `wasm` than the
-first one rejects instead of ignoring the argument. Call `load()` without an
+one the current module was loaded with rejects instead of ignoring the
+argument. Call `load()` without an
 argument to wait for the same module, or create a separate module with
 `createAvoidLib({ wasm })`.
 
