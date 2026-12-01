@@ -40,7 +40,7 @@ Install the dependencies with `pnpm install`.
 
 2. If you want only to rebuild JS package without regenerating bindings, you can use the following command: `pnpm build`
 
-3. `pnpm test` runs the tests in Node and Chromium. They run against `dist`, so they rebuild it first. Install the browser once with `pnpm --filter @cp949/libavoid-js exec playwright install chromium`.
+3. `pnpm test` runs the tests in Node and Chromium. They run against `dist`, so they rebuild it first. Install the browser once with `pnpm --filter @cp949/libavoid-js exec playwright install chromium`. To choose the browsers, set `LIBAVOID_TEST_BROWSERS` to a comma-separated list of `chromium` (the default), `firefox` and `webkit`, and install each of them the same way. On Linux they may also need system libraries (`playwright install-deps`). CI runs all three.
 
 4. `pnpm leakcheck` checks for memory leaks: it builds an AddressSanitizer variant of the module, runs the scenarios in `tools/leakcheck/scenarios.mjs` through the public API with LeakSanitizer, and checks with forced garbage collection that the JS side releases callbacks and handles. Also runs in CI.
 

@@ -5,7 +5,7 @@ export const IS_BROWSER = typeof window !== "undefined" && typeof document !== "
 
 // Binding tests run against the published bundle, the one users get from npm:
 //  - Node ("node" vitest project): dist/index-node.mjs
-//  - Browser ("browser" vitest project, Chromium): dist/index.js
+//  - Browser ("browser" vitest project): dist/index.js
 // test/global-setup.mjs rebuilds dist/ before the run.
 export const BUILDS = IS_BROWSER
   ? [{ name: "dist", load: () => import("../dist/index.js") }]

@@ -19,10 +19,11 @@
 npm install @cp949/libavoid-js
 ```
 
-웹 브라우저와 Node.js에서 동작한다. TypeScript 타입 선언이 들어 있다. 필요한 최소 버전은 다음과 같다.
+웹 브라우저와 Node.js에서 동작한다. TypeScript 타입 선언이 들어 있다. 지원 범위는 다음과 같다.
 
-- Chrome 93, Firefox 92, Safari 15.4
-- Node.js 18.3.0
+- Node.js: 22 이상을 지원한다(`package.json`의 `engines`). CI가 시험하는 버전 목록의 원천은 [.github/workflows/ci.yml](https://github.com/cp949/libavoid-js/blob/master/.github/workflows/ci.yml)이다.
+- 브라우저: CI는 Playwright가 제공하는 Chromium, Firefox, WebKit으로 시험한다. WebKit 시험은 Safari 시험과 같지 않다.
+- WebAssembly glue가 요구하는 하한: Chrome 95, Firefox 100, Safari 15.4, Node.js 18.3.0. 그 아래에서는 동작하지 않는다. 하한과 시험 범위 사이의 버전은 시험하지 않는다.
 
 0.4.x 또는 0.5 beta에서 올린다면 [migration 안내](docs/migration-0.5.md)를 본다.
 

@@ -18,6 +18,11 @@
       "dependsOn": [
         "build"
       ],
+      // turbo의 strict env mode는 선언하지 않은 환경 변수를 task에 넘기지 않는다.
+      // env에 선언해 vitest.config.mjs에 전달하고, 값이 다르면 cache도 나눈다.
+      "env": [
+        "LIBAVOID_TEST_BROWSERS"
+      ],
       "inputs": [
         "$TURBO_DEFAULT$",
         "!dist/**",

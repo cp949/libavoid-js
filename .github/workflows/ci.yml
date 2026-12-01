@@ -77,7 +77,7 @@ jobs:
       - name: Install
         run: |
           pnpm install --frozen-lockfile
-          pnpm --filter @cp949/libavoid-js exec playwright install --with-deps chromium
+          pnpm --filter @cp949/libavoid-js exec playwright install --with-deps chromium firefox webkit
 
       - name: Download the bindings built by the CI job
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -85,8 +85,10 @@ jobs:
           name: production-bindings
           path: packages/libavoid-js/src/generated
 
-      # lint, format, types, tests (node + chromium), build and LICENSE.
+      # lint, format, types, tests (node + chromium, firefox, webkit), build and LICENSE.
       - name: Verify
+        env:
+          LIBAVOID_TEST_BROWSERS: chromium,firefox,webkit
         run: pnpm verify
 
       - name: Check the package

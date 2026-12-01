@@ -111,7 +111,7 @@ git status --short       # untracked 파일
 
 - 검증 뒤에 `git status --short`를 확인한다. `dist/`, `debug-dist/`에 변경이 남으면 커밋한다. 남은 채 병합하면 배포 bundle이 source와 어긋난다.
 - 같은 변경에 같은 검증을 다시 돌리지 않는다. 수정이 있으면 다시 돌린다.
-- `verify`의 browser 시험에는 Chromium이 필요하다.
+- `verify`의 browser 시험에는 Chromium이 필요하다. 대상을 바꾸는 `LIBAVOID_TEST_BROWSERS`는 [testing.md](./testing.md#실행-범위)의 "실행 범위"를 따른다.
 - Docker가 필요한 검사를 실행할 수 없으면 건너뛴 검사와 이유를 보고한다. 성공으로 보고하지 않는다.
 - 리뷰 subagent에게 테스트 실행을 시키지 않는다. 소스, grep, diff를 읽는 정적 대조로 본다.
 - 실패가 있으면 기존 실패와 현재 변경이 만든 실패를 구분하고 성공으로 보고하지 않는다.

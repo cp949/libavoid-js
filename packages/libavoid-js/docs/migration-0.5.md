@@ -129,6 +129,6 @@ restrictions that used to abort the module are now errors:
 
 ## Requirements
 
-The wasm is built with emsdk 7.0.0, which requires Chrome 93, Firefox 92,
-Safari 15.4 or Node 18.3.0 or newer. The typings use
+The wasm is built with emsdk 7.0.0. The generated glue requires Chrome 95,
+Firefox 100, Safari 15.4 or Node 18.3.0 or newer. The typings use
 `/// <reference lib="esnext.disposable" />` for `Symbol.dispose` (TypeScript ≥ 5.2).

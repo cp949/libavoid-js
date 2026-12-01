@@ -1,6 +1,17 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+// browser 시험 대상. 기본은 chromium이다.
+// LIBAVOID_TEST_BROWSERS=chromium,firefox,webkit 처럼 쉼표로 고른다. CI는 셋 다 돈다.
+const BROWSERS = new Set(["chromium", "firefox", "webkit"]);
+const browsers = (process.env.LIBAVOID_TEST_BROWSERS ?? "chromium")
+  .split(",")
+  .map((name) => name.trim())
+  .filter(Boolean);
+for (const name of browsers) {
+  if (!BROWSERS.has(name)) throw new Error(`LIBAVOID_TEST_BROWSERS: unknown browser ${name}`);
+}
+
 export default defineConfig({
   test: {
     include: ["test/**/*.test.mjs"],
@@ -33,7 +44,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             provider: playwright(),
-            instances: [{ browser: "chromium" }],
+            instances: browsers.map((browser) => ({ browser })),
           },
         },
       },
