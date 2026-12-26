@@ -9,6 +9,6 @@
     "@cp949/libavoid-js": "workspace:*"
   },
   "devDependencies": {
-    "vite": "8.4.2"
+    "vite": "8.4.6"
   }
 }
